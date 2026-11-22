@@ -74,26 +74,43 @@
   .walkin-item{display:flex;justify-content:space-between;align-items:center;padding:6px 2px;}
   .edit-form{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);}
   .edit-form > *{flex:1;min-width:100px;}
+  .header-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;}
+  .header-top h1{margin:0;}
+  .home-btn{background:var(--card2);border:1px solid var(--line);color:var(--accent2);padding:7px 12px;border-radius:9px;font-size:13px;font-weight:700;flex:none;}
+  .home-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .home-tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 14px;text-align:left;color:var(--text);cursor:pointer;}
+  .home-tile .hicon{font-size:26px;margin-bottom:6px;display:block;}
+  .home-tile .htitle{font-size:16px;font-weight:800;margin-bottom:4px;}
+  .home-tile .hsub{font-size:12px;color:var(--muted);line-height:1.5;}
+  .home-tile.wide{grid-column:1 / -1;}
+  .home-tile.primary{background:linear-gradient(135deg,var(--accent),#ff8aae);border-color:var(--accent);color:#1a0510;}
+  .home-tile.primary .hsub{color:#4a1428;}
+  .home-tile.accent2{border-color:var(--accent2);}
 </style>
 </head>
 <body>
 <header>
-  <h1>JAM 出席管理</h1>
-  <div class="mode-switch" id="modeSwitch">
-    <button data-mode="school" class="active">校舎ごと</button>
-    <button data-mode="instructor">先生ごと</button>
+  <div class="header-top">
+    <h1>JAM 出席管理</h1>
+    <button id="homeBtn" class="home-btn" style="display:none;" onclick="goHome()">🏠 ホーム</button>
   </div>
-  <div id="schoolNav">
-    <div class="school-tabs" id="schoolTabs"></div>
-    <div class="subtabs" id="subTabs">
-      <button data-tab="attend" class="active">出席</button>
-      <button data-tab="roster">名簿</button>
-      <button data-tab="classes">クラス管理</button>
-      <button data-tab="report">月次集計</button>
+  <div id="navChrome" style="display:none;">
+    <div class="mode-switch" id="modeSwitch">
+      <button data-mode="school" class="active">校舎ごと</button>
+      <button data-mode="instructor">先生ごと</button>
     </div>
-  </div>
-  <div id="instructorNav" style="display:none;padding-bottom:10px;">
-    <select id="instructorSelect"></select>
+    <div id="schoolNav">
+      <div class="school-tabs" id="schoolTabs"></div>
+      <div class="subtabs" id="subTabs">
+        <button data-tab="attend" class="active">出席</button>
+        <button data-tab="roster">名簿</button>
+        <button data-tab="classes">クラス管理</button>
+        <button data-tab="report">月次集計</button>
+      </div>
+    </div>
+    <div id="instructorNav" style="display:none;padding-bottom:10px;">
+      <select id="instructorSelect"></select>
+    </div>
   </div>
 </header>
 <main id="main"></main>
@@ -121,6 +138,7 @@ let currentSchoolId = null;
 let currentTab = 'attend';
 let mode = 'school'; // 'school' | 'instructor'
 let currentInstructor = null;
+let view = 'home'; // 'home' | 'app'
 let sb;
 
 window.addEventListener('supabase-ready', init);
@@ -187,6 +205,7 @@ function bindSubTabs(){
 
 function render(){
   const main = document.getElementById('main');
+  if(view==='home'){ renderHome(main); return; }
   if(mode==='instructor'){ renderInstructorPage(main); return; }
   if(!currentSchoolId){ main.innerHTML = '<div class="empty">校舎がありません</div>'; return; }
   if(currentTab==='attend') renderAttend(main);
@@ -194,6 +213,72 @@ function render(){
   else if(currentTab==='classes') renderClasses(main);
   else if(currentTab==='report') renderReport(main);
 }
+
+/* ---------------- ホーム画面(大きいボタンでメニュー選択) ---------------- */
+function renderHome(main){
+  main.innerHTML = `
+    <div class="home-grid">
+      <div class="home-tile wide primary" onclick="goSection('school','attend')">
+        <span class="hicon">✅</span>
+        <div class="htitle">受付（出席をつける）</div>
+        <div class="hsub">本日のクラスの出席・欠席・ビジターをタップで登録</div>
+      </div>
+      <div class="home-tile accent2" onclick="goSection('instructor', null)">
+        <span class="hicon">🎤</span>
+        <div class="htitle">先生ごと</div>
+        <div class="hsub">先生別に全校舎のクラスを確認・給与用CSV出力</div>
+      </div>
+      <div class="home-tile" onclick="goSection('school','roster')">
+        <span class="hicon">📋</span>
+        <div class="htitle">会員名簿</div>
+        <div class="hsub">生徒の登録・プラン変更・CSVインポート</div>
+      </div>
+      <div class="home-tile" onclick="goSection('school','classes')">
+        <span class="hicon">🗂️</span>
+        <div class="htitle">クラス管理</div>
+        <div class="hsub">時間割・担当の先生・登録メンバー設定</div>
+      </div>
+      <div class="home-tile" onclick="goSection('school','report')">
+        <span class="hicon">📊</span>
+        <div class="htitle">月次集計</div>
+        <div class="hsub">プラン別人数・今月の出席回数ランキング</div>
+      </div>
+    </div>
+  `;
+}
+
+function showNavChrome(show){
+  document.getElementById('navChrome').style.display = show ? '' : 'none';
+  document.getElementById('homeBtn').style.display = show ? '' : 'none';
+}
+
+function goHome(){
+  view = 'home';
+  showNavChrome(false);
+  render();
+}
+window.goHome = goHome;
+
+function goSection(targetMode, tab){
+  view = 'app';
+  showNavChrome(true);
+  if(targetMode === 'instructor'){
+    mode = 'instructor';
+    document.querySelectorAll('#modeSwitch button').forEach(b=>b.classList.toggle('active', b.dataset.mode==='instructor'));
+    document.getElementById('schoolNav').style.display = 'none';
+    document.getElementById('instructorNav').style.display = '';
+    loadInstructorList().then(render);
+    return;
+  }
+  mode = 'school';
+  document.querySelectorAll('#modeSwitch button').forEach(b=>b.classList.toggle('active', b.dataset.mode==='school'));
+  document.getElementById('schoolNav').style.display = '';
+  document.getElementById('instructorNav').style.display = 'none';
+  currentTab = tab;
+  document.querySelectorAll('#subTabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  render();
+}
+window.goSection = goSection;
 
 function todayStr(){
   const d = new Date();
