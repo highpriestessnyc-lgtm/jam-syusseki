@@ -114,6 +114,11 @@
   .zero-row td{color:var(--warn);font-weight:700;}
   .big-num{font-size:20px;font-weight:800;}
   .dates-small{font-size:11px;color:var(--muted);line-height:1.6;}
+  .unit-price{width:96px !important;text-align:right;font-weight:700;}
+  .pay-total{font-size:22px;font-weight:800;color:var(--good);}
+  .pay-extras{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0;}
+  .pay-extras label{font-size:12px;color:var(--muted);font-weight:700;}
+  .pay-extras input{margin-top:4px;text-align:right;}
 </style>
 </head>
 <body>
@@ -803,6 +808,84 @@ function summarizeClasses(classes, rows, ym){
   });
 }
 
+/* 単価・給与明細 (単価はこの端末に保存。DBにunit_price列があればそちらにも保存を試みる) */
+function getUnitPrices(){ try{ return JSON.parse(localStorage.getItem('jam_unit_prices')||'{}'); }catch(e){ return {}; } }
+function unitPriceOf(cls){
+  const saved = getUnitPrices()[cls.id];
+  if(saved!=null) return saved;
+  return cls.unit_price!=null ? cls.unit_price : '';
+}
+async function setUnitPrice(input, classId){
+  const prices = getUnitPrices();
+  const v = input.value==='' ? null : Math.max(0, parseInt(input.value,10)||0);
+  if(v==null) delete prices[classId]; else prices[classId]=v;
+  localStorage.setItem('jam_unit_prices', JSON.stringify(prices));
+  recalcPayroll();
+  try{ await sb.from('classes').update({ unit_price: v }).eq('id', classId); }catch(e){}
+}
+window.setUnitPrice = setUnitPrice;
+function payrollExtrasKey(){ return 'jam_pay_extras_'+currentInstructor+'_'+document.getElementById('csvMonth').value; }
+function getPayrollExtras(){ try{ return JSON.parse(localStorage.getItem(payrollExtrasKey())||'{}'); }catch(e){ return {}; } }
+function setPayrollExtra(input, key){
+  const ex = getPayrollExtras();
+  ex[key] = input.value==='' ? 0 : Math.max(0, parseInt(input.value,10)||0);
+  localStorage.setItem(payrollExtrasKey(), JSON.stringify(ex));
+  recalcPayroll();
+}
+window.setPayrollExtra = setPayrollExtra;
+function recalcPayroll(){
+  const el = document.getElementById('instrSummary'); if(!el) return;
+  let total = 0, missingPrice = 0;
+  el.querySelectorAll('tr[data-sessions]').forEach(row=>{
+    const sessions = parseInt(row.dataset.sessions,10)||0;
+    const input = row.querySelector('.unit-price');
+    const price = input && input.value!=='' ? (parseInt(input.value,10)||0) : null;
+    const sub = row.querySelector('.pay-subtotal');
+    if(price==null){ if(sessions>0) missingPrice++; if(sub) sub.textContent='単価未入力'; }
+    else { total += sessions*price; if(sub) sub.textContent='¥'+(sessions*price).toLocaleString(); }
+  });
+  const ex = getPayrollExtras();
+  const grand = total + (ex.transport||0) + (ex.other||0) - (ex.deduction||0);
+  const t = el.querySelector('.pay-total'); if(t) t.textContent='¥'+grand.toLocaleString();
+  const w = el.querySelector('.pay-warn');
+  if(w) w.textContent = missingPrice ? `単価未入力のクラスが${missingPrice}件あります（その分は合計に入っていません）` : '';
+  if(window._lastPayroll){ window._lastPayroll.total=total; window._lastPayroll.grand=grand; window._lastPayroll.extras=ex; }
+}
+window.recalcPayroll = recalcPayroll;
+function printPayroll(){
+  const d = window._lastPayroll;
+  if(!d){ alert('先に先生と月を選んでください'); return; }
+  const prices = getUnitPrices();
+  const ex = getPayrollExtras();
+  const rowsHtml = d.sums.map(x=>{
+    const price = prices[x.cls.id]!=null ? prices[x.cls.id] : (x.cls.unit_price!=null?x.cls.unit_price:null);
+    return `<tr><td>${x.cls.schools?x.cls.schools.name:''} ${x.cls.name}（${DOW[x.cls.day_of_week]}曜）<br><small>${x.dates.map(v=>v.slice(5).replace('-','/')).join('・')||'記録なし'}</small></td>
+      <td class="r">${x.sessions}回</td><td class="r">${price==null?'未入力':'¥'+price.toLocaleString()}</td>
+      <td class="r">${price==null?'—':'¥'+(x.sessions*price).toLocaleString()}</td></tr>`;
+  }).join('');
+  const w = window.open('', '_blank');
+  if(!w){ alert('ポップアップがブロックされました。許可してからもう一度押してください'); return; }
+  w.document.write(`<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>給与明細 ${d.instructor} ${d.ym}</title>
+  <style>body{font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:#111;margin:32px;}
+  h1{font-size:20px;} table{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px;}
+  th,td{border-bottom:1px solid #ccc;padding:9px 6px;text-align:left;vertical-align:top;} .r{text-align:right;}
+  .total{font-size:20px;font-weight:800;text-align:right;margin-top:18px;} small{color:#666;}
+  @media print{button{display:none;}}</style></head><body>
+  <h1>給与明細　${d.instructor} 先生　${d.ym}</h1>
+  <div>DANCE STUDIO JAM</div>
+  <table><thead><tr><th>クラス</th><th class="r">実施回数</th><th class="r">単価</th><th class="r">小計</th></tr></thead>
+  <tbody>${rowsHtml}
+  ${ex.transport?`<tr><td>交通費</td><td></td><td></td><td class="r">¥${ex.transport.toLocaleString()}</td></tr>`:''}
+  ${ex.other?`<tr><td>その他支給</td><td></td><td></td><td class="r">¥${ex.other.toLocaleString()}</td></tr>`:''}
+  ${ex.deduction?`<tr><td>控除</td><td></td><td></td><td class="r">-¥${ex.deduction.toLocaleString()}</td></tr>`:''}
+  </tbody></table>
+  <div class="total">支給合計　¥${(d.grand||0).toLocaleString()}</div>
+  <p><button onclick="window.print()" style="padding:12px 20px;font-size:15px;">印刷 / PDF保存</button></p>
+  </body></html>`);
+  w.document.close();
+}
+window.printPayroll = printPayroll;
+
 /* 先生ごと: 今月のクラス回数(給与の回数)を画面で表示 */
 async function loadInstructorSummary(){
   const el = document.getElementById('instrSummary');
@@ -817,18 +900,31 @@ async function loadInstructorSummary(){
   const sums = summarizeClasses(classes, rows, ym);
   const totalSessions = sums.reduce((a,x)=>a+x.sessions,0);
   const totalFee = sums.reduce((a,x)=>a+x.fee,0);
+  const ex = getPayrollExtras();
+  window._lastPayroll = { instructor: currentInstructor, ym, sums };
   el.innerHTML = `
-    <div style="font-weight:800;margin-bottom:4px;">${currentInstructor}先生 ${ym} のクラス回数</div>
-    <div class="rep-note">実施回数＝出席記録がある日。単価はクラスごとに違うので、金額は管理者がこの回数に掛けて計算してください。</div>
+    <div style="font-weight:800;margin-bottom:4px;">${currentInstructor}先生 ${ym} 給与明細</div>
+    <div class="rep-note">クラスごとに単価（1回あたり）を入れてください。次回から自動で入ります。実施回数＝出席記録がある日です。</div>
     <div class="attend-progress">
-      <span>支払い回数 合計 <b class="big-num">${totalSessions}</b> 回</span>
+      <span>実施 合計 <b class="big-num">${totalSessions}</b> 回</span>
       <span>ビジター料金 <b>¥${totalFee.toLocaleString()}</b></span>
     </div>
-    <table><thead><tr><th>校舎／クラス</th><th>実施</th><th>予定</th><th>出席延べ</th></tr></thead><tbody>
-    ${sums.map(x=>`<tr>
-      <td>${x.cls.schools?x.cls.schools.name:''} ${x.cls.name}<div class="dates-small">${DOW[x.cls.day_of_week]}曜 ${x.dates.map(d=>d.slice(5).replace('-','/')).join('・')||'記録なし'}${x.missing.length?`<br><span style="color:var(--warn);">記録なし: ${x.missing.map(d=>d.slice(5).replace('-','/')).join('・')}</span>`:''}</div></td>
-      <td class="big-num">${x.sessions}回</td><td>${x.scheduled}回</td><td>${x.presentCount}人</td></tr>`).join('')}
-    </tbody></table>`;
+    <table><thead><tr><th>校舎／クラス</th><th>実施</th><th>単価 ¥/回</th><th>小計</th></tr></thead><tbody>
+    ${sums.map(x=>`<tr data-sessions="${x.sessions}">
+      <td>${x.cls.schools?x.cls.schools.name:''} ${x.cls.name}<div class="dates-small">${DOW[x.cls.day_of_week]}曜・予定${x.scheduled}回・出席延べ${x.presentCount}人<br>${x.dates.map(d=>d.slice(5).replace('-','/')).join('・')||'記録なし'}${x.missing.length?`<br><span style="color:var(--warn);">記録なし: ${x.missing.map(d=>d.slice(5).replace('-','/')).join('・')}</span>`:''}</div></td>
+      <td class="big-num">${x.sessions}回</td>
+      <td><input type="number" class="unit-price" inputmode="numeric" placeholder="単価" value="${unitPriceOf(x.cls)}" onchange="setUnitPrice(this,'${x.cls.id}')" oninput="recalcPayroll()"></td>
+      <td class="pay-subtotal" style="font-weight:800;">—</td></tr>`).join('')}
+    </tbody></table>
+    <div class="pay-extras">
+      <label>交通費<input type="number" inputmode="numeric" value="${ex.transport||''}" placeholder="0" onchange="setPayrollExtra(this,'transport')" oninput="setPayrollExtra(this,'transport')"></label>
+      <label>その他支給<input type="number" inputmode="numeric" value="${ex.other||''}" placeholder="0" onchange="setPayrollExtra(this,'other')" oninput="setPayrollExtra(this,'other')"></label>
+      <label>控除<input type="number" inputmode="numeric" value="${ex.deduction||''}" placeholder="0" onchange="setPayrollExtra(this,'deduction')" oninput="setPayrollExtra(this,'deduction')"></label>
+    </div>
+    <div class="row"><div style="font-weight:800;">支給合計</div><div class="pay-total">¥0</div></div>
+    <div class="pay-warn" style="color:var(--warn);font-size:13px;font-weight:700;margin-top:4px;"></div>
+    <button class="primary" style="width:100%;margin-top:12px;padding:14px;" onclick="printPayroll()">給与明細を印刷 / PDF保存</button>`;
+  recalcPayroll();
 }
 window.loadInstructorSummary = loadInstructorSummary;
 
@@ -872,10 +968,17 @@ async function exportInstructorCsv(){
 
   csv += '\n集計(給与の回数)\n';
   const sums = summarizeClasses(classes, rows, ym);
+  let payTotal = 0;
   sums.forEach(x=>{
-    csv += `${x.cls.schools?x.cls.schools.name:''},${x.cls.name},${DOW[x.cls.day_of_week]}曜,実施${x.sessions}回,予定${x.scheduled}回,出席延べ${x.presentCount}人,実施日 ${x.dates.join(' ')}\n`;
+    const price = unitPriceOf(x.cls);
+    const sub = price==='' ? '' : x.sessions*price;
+    if(sub!=='') payTotal += sub;
+    csv += `${x.cls.schools?x.cls.schools.name:''},${x.cls.name},${DOW[x.cls.day_of_week]}曜,実施${x.sessions}回,予定${x.scheduled}回,単価${price},小計${sub},出席延べ${x.presentCount}人,実施日 ${x.dates.join(' ')}\n`;
   });
+  const exCsv = getPayrollExtras();
   csv += `支払い回数合計,${sums.reduce((a,x)=>a+x.sessions,0)}回\n`;
+  csv += `クラス小計合計,${payTotal}\n交通費,${exCsv.transport||0}\nその他支給,${exCsv.other||0}\n控除,${exCsv.deduction||0}\n`;
+  csv += `支給合計,${payTotal+(exCsv.transport||0)+(exCsv.other||0)-(exCsv.deduction||0)}\n`;
   csv += `出席合計人数,${totalPresent}\n`;
   csv += `ビジター料金合計,${totalRevenue}\n`;
   Object.keys(perClassCount).forEach(cn=>{
@@ -1252,7 +1355,7 @@ async function loadReport(){
       </tbody></table>` : '<div class="empty">フリー／オールフリーの人がいません</div>'}
 
     <div class="rep-sec">③ 先生のクラス回数（給与の回数）</div>
-    <div class="rep-note">実施回数＝出席記録がある日。予定はその曜日の日数（今月は今日まで）。単価はクラスごとに違うので、金額は管理者が回数に掛けて計算してください。「記録なし」の日は、休講か付け忘れか確認用です。</div>
+    <div class="rep-note">実施回数＝出席記録がある日。予定はその曜日の日数（今月は今日まで）。単価の入力と給与明細は「先生ごと」画面でできます。「記録なし」の日は、休講か付け忘れか確認用です。</div>
     ${instructors.length ? instructors.map(ins=>`
       <div style="font-weight:800;margin:12px 0 4px;">${ins.name}先生　合計 <span class="big-num">${ins.sessions}</span> 回</div>
       <table><thead><tr><th>クラス</th><th>実施</th><th>予定</th><th>出席延べ</th></tr></thead><tbody>
