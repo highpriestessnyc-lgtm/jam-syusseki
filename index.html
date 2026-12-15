@@ -108,6 +108,12 @@
   .walkin-chip.done{background:var(--good);border-color:var(--good);color:#052b16;}
   .walkin-chip.done small{color:#14532d;}
   .class-search{margin:2px 0 4px;}
+  .rep-sec{font-weight:800;font-size:16px;margin:18px 0 8px;}
+  .rep-sec:first-child{margin-top:0;}
+  .rep-note{font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.6;}
+  .zero-row td{color:var(--warn);font-weight:700;}
+  .big-num{font-size:20px;font-weight:800;}
+  .dates-small{font-size:11px;color:var(--muted);line-height:1.6;}
 </style>
 </head>
 <body>
@@ -263,7 +269,7 @@ function renderHome(main){
       <div class="home-tile" onclick="goSection('school','report')">
         <span class="hicon">📊</span>
         <div class="htitle">月次集計</div>
-        <div class="hsub">プラン別人数・今月の出席回数ランキング</div>
+        <div class="hsub">ビジター回数・フリー／オールフリーの来てる／来てない・先生のクラス回数</div>
       </div>
     </div>
   `;
@@ -759,12 +765,72 @@ async function renderInstructorPage(main){
         <button class="primary" onclick="exportInstructorCsv()">CSVダウンロード</button>
       </div>
       <div class="muted small">選んだ月の${currentInstructor||''}先生の全クラス、出席者数・ビジター料金をまとめて出力します</div>
+      <div id="instrSummary" style="margin-top:12px;">読み込み中...</div>
     </div>
     <div id="instrBody" class="empty">読み込み中...</div>
   `;
   document.getElementById('instrDate').onchange = loadInstructorBody;
+  document.getElementById('csvMonth').onchange = loadInstructorSummary;
+  loadInstructorSummary();
   await loadInstructorBody();
 }
+
+const VISITOR_FEE_MAP = { member_visitor: 1650, non_member_visitor: 2200 };
+function visitorLabel(t){ return t==='member_visitor' ? '会員ビジター' : t==='non_member_visitor' ? '非会員ビジター' : '通常'; }
+// その月の、その曜日の日付一覧(今月なら今日まで、過去月なら月末まで)
+function scheduledDates(ym, dow){
+  const [y,m] = ym.split('-').map(Number);
+  const last = new Date(y, m, 0).getDate();
+  const today = todayStr();
+  const out = [];
+  for(let d=1; d<=last; d++){
+    const ds = ym+'-'+String(d).padStart(2,'0');
+    if(new Date(ds+'T00:00:00').getDay()===dow && ds<=today) out.push(ds);
+  }
+  return out;
+}
+// クラスごとの実施回数(出席記録がある日=実施した日)などを集計
+function summarizeClasses(classes, rows, ym){
+  return classes.map(cls=>{
+    const mine = (rows||[]).filter(r=>r.class_id===cls.id);
+    const dates = [...new Set(mine.map(r=>r.attended_on))].sort();
+    const present = mine.filter(r=>r.status==='present');
+    const fee = present.reduce((a,r)=>a+(VISITOR_FEE_MAP[r.visitor_type]||0),0);
+    const sched = scheduledDates(ym, cls.day_of_week);
+    return { cls, dates, sessions: dates.length, scheduled: sched.length,
+             missing: sched.filter(d=>d<todayStr() && !dates.includes(d)),
+             presentCount: present.length, fee };
+  });
+}
+
+/* 先生ごと: 今月のクラス回数(給与の回数)を画面で表示 */
+async function loadInstructorSummary(){
+  const el = document.getElementById('instrSummary');
+  if(!el || !currentInstructor) return;
+  const ym = document.getElementById('csvMonth').value;
+  el.innerHTML = '読み込み中...';
+  const { data: classes } = await sb.from('classes').select('*, schools(name)')
+    .eq('instructor', currentInstructor).order('sort_order');
+  if(!classes || !classes.length){ el.innerHTML = '<div class="empty">この先生のクラスがありません</div>'; return; }
+  const { data: rows } = await sb.from('attendance').select('class_id,attended_on,status,visitor_type')
+    .in('class_id', classes.map(c=>c.id)).gte('attended_on', ym+'-01').lte('attended_on', monthEndStr(ym));
+  const sums = summarizeClasses(classes, rows, ym);
+  const totalSessions = sums.reduce((a,x)=>a+x.sessions,0);
+  const totalFee = sums.reduce((a,x)=>a+x.fee,0);
+  el.innerHTML = `
+    <div style="font-weight:800;margin-bottom:4px;">${currentInstructor}先生 ${ym} のクラス回数</div>
+    <div class="rep-note">実施回数＝出席記録がある日。単価はクラスごとに違うので、金額は管理者がこの回数に掛けて計算してください。</div>
+    <div class="attend-progress">
+      <span>支払い回数 合計 <b class="big-num">${totalSessions}</b> 回</span>
+      <span>ビジター料金 <b>¥${totalFee.toLocaleString()}</b></span>
+    </div>
+    <table><thead><tr><th>校舎／クラス</th><th>実施</th><th>予定</th><th>出席延べ</th></tr></thead><tbody>
+    ${sums.map(x=>`<tr>
+      <td>${x.cls.schools?x.cls.schools.name:''} ${x.cls.name}<div class="dates-small">${DOW[x.cls.day_of_week]}曜 ${x.dates.map(d=>d.slice(5).replace('-','/')).join('・')||'記録なし'}${x.missing.length?`<br><span style="color:var(--warn);">記録なし: ${x.missing.map(d=>d.slice(5).replace('-','/')).join('・')}</span>`:''}</div></td>
+      <td class="big-num">${x.sessions}回</td><td>${x.scheduled}回</td><td>${x.presentCount}人</td></tr>`).join('')}
+    </tbody></table>`;
+}
+window.loadInstructorSummary = loadInstructorSummary;
 
 async function exportInstructorCsv(){
   if(!currentInstructor){ alert('先生を選択してください'); return; }
@@ -804,7 +870,12 @@ async function exportInstructorCsv(){
     csv += [r.attended_on, schoolName, className, name, memberNo, statusLabel, kubun, fee].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',') + '\n';
   });
 
-  csv += '\n集計\n';
+  csv += '\n集計(給与の回数)\n';
+  const sums = summarizeClasses(classes, rows, ym);
+  sums.forEach(x=>{
+    csv += `${x.cls.schools?x.cls.schools.name:''},${x.cls.name},${DOW[x.cls.day_of_week]}曜,実施${x.sessions}回,予定${x.scheduled}回,出席延べ${x.presentCount}人,実施日 ${x.dates.join(' ')}\n`;
+  });
+  csv += `支払い回数合計,${sums.reduce((a,x)=>a+x.sessions,0)}回\n`;
   csv += `出席合計人数,${totalPresent}\n`;
   csv += `ビジター料金合計,${totalRevenue}\n`;
   Object.keys(perClassCount).forEach(cn=>{
@@ -1097,30 +1168,102 @@ async function loadReport(){
   const end = monthEndStr(ym);
   const body = document.getElementById('reportBody');
   body.innerHTML = '読み込み中...';
+  const schoolName = (schools.find(sc=>sc.id===currentSchoolId)||{}).name || '';
 
+  // この校舎のクラスと、その月の全出席記録(ビジター・ゲスト・先生回数用)
+  const { data: classes } = await sb.from('classes').select('*')
+    .eq('school_id', currentSchoolId).order('sort_order');
+  const classIds = (classes||[]).map(c=>c.id);
+  const classMap = {}; (classes||[]).forEach(c=>{ classMap[c.id]=c; });
+  const { data: classRows } = classIds.length ? await sb.from('attendance')
+    .select('*, students(name, member_no, plan)')
+    .in('class_id', classIds).gte('attended_on', start).lte('attended_on', end).order('attended_on')
+    : { data: [] };
+
+  /* 1) ビジター: 誰が何回来たか */
+  const visitorRows = (classRows||[]).filter(r=>r.status==='present' && r.visitor_type);
+  const vMap = {};
+  visitorRows.forEach(r=>{
+    const name = r.students ? r.students.name : (r.guest_name || '(名前なし)');
+    const key = name + '|' + r.visitor_type;
+    if(!vMap[key]) vMap[key] = { name, type: r.visitor_type, count:0, fee:0, dates:[], classes:new Set() };
+    vMap[key].count++; vMap[key].fee += VISITOR_FEE_MAP[r.visitor_type]||0;
+    vMap[key].dates.push(r.attended_on);
+    if(classMap[r.class_id]) vMap[key].classes.add(classMap[r.class_id].name);
+  });
+  const visitors = Object.values(vMap).sort((a,b)=>b.count-a.count || b.fee-a.fee);
+  const visitorTotalFee = visitors.reduce((a,v)=>a+v.fee,0);
+  const visitorTotalCount = visitors.reduce((a,v)=>a+v.count,0);
+
+  /* 2) フリー / オールフリー: 来てる・来てない (月謝の人は金額固定なので参考) */
   const students = await getEligibleStudents(currentSchoolId);
   const studentIds = students.map(s=>s.id);
-
-  const { data: attendance } = await sb.from('attendance').select('student_id')
+  const { data: attendance } = await sb.from('attendance').select('student_id,attended_on')
     .in('student_id', studentIds.length?studentIds:['00000000-0000-0000-0000-000000000000'])
+    .eq('status','present')
     .gte('attended_on', start).lte('attended_on', end);
+  const counts = {}; const lastDate = {};
+  (attendance||[]).forEach(a=>{
+    counts[a.student_id] = (counts[a.student_id]||0)+1;
+    if(!lastDate[a.student_id] || a.attended_on>lastDate[a.student_id]) lastDate[a.student_id]=a.attended_on;
+  });
+  const freeStudents = students.filter(s=>s.active && (s.plan==='フリー' || s.plan==='オールフリー'))
+    .sort((a,b)=>(counts[a.id]||0)-(counts[b.id]||0) || compareMemberNo(a,b));
+  const freeZero = freeStudents.filter(s=>!(counts[s.id]>0));
 
-  const counts = {};
-  (attendance||[]).forEach(a=>{ counts[a.student_id] = (counts[a.student_id]||0)+1; });
+  /* 3) 先生のクラス回数(この校舎) */
+  const sums = summarizeClasses(classes||[], classRows, ym);
+  const byInstructor = {};
+  sums.forEach(x=>{
+    const name = x.cls.instructor || '(先生未設定)';
+    if(!byInstructor[name]) byInstructor[name] = { name, sessions:0, items:[] };
+    byInstructor[name].sessions += x.sessions;
+    byInstructor[name].items.push(x);
+  });
+  const instructors = Object.values(byInstructor).sort((a,b)=>b.sessions-a.sessions);
 
   const planTotals = {};
-  students.forEach(s=>{ planTotals[s.plan] = (planTotals[s.plan]||0)+1; });
+  students.forEach(s=>{ if(s.active) planTotals[s.plan] = (planTotals[s.plan]||0)+1; });
 
-  let html = `<div style="font-weight:700;margin-bottom:8px;">プラン別人数計</div>
-    <div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:14px;">
-      ${PLANS.map(p=>`<span class="badge ${p}">${p}: ${planTotals[p]||0}名</span>`).join('')}
+  body.innerHTML = `
+    <div class="rep-sec">① ビジター ${ym}（${schoolName}）</div>
+    <div class="attend-progress">
+      <span>延べ <b class="big-num">${visitorTotalCount}</b> 回</span>
+      <span>${visitors.length} 人</span>
+      <span>料金合計 <b>¥${visitorTotalFee.toLocaleString()}</b></span>
     </div>
-    <table><thead><tr><th>会員番号</th><th>氏名</th><th>プラン</th><th>今月回数</th></tr></thead><tbody>
-    ${students.sort((a,b)=>(counts[b.id]||0)-(counts[a.id]||0)).map(s=>`
-      <tr><td>${s.member_no}</td><td>${s.name}</td><td><span class="badge ${s.plan}">${s.plan}</span></td><td>${counts[s.id]||0}</td></tr>
-    `).join('')}
-    </tbody></table>`;
-  body.innerHTML = html;
+    ${visitors.length ? `<table><thead><tr><th>名前</th><th>区分</th><th>回数</th><th>金額</th><th>来た日・クラス</th></tr></thead><tbody>
+      ${visitors.map(v=>`<tr><td><b>${v.name}</b></td><td>${visitorLabel(v.type)}</td>
+        <td class="big-num">${v.count}回</td><td>¥${v.fee.toLocaleString()}</td>
+        <td class="dates-small">${v.dates.map(d=>d.slice(5).replace('-','/')).join('・')}<br>${[...v.classes].join('・')}</td></tr>`).join('')}
+      </tbody></table>` : '<div class="empty">この月のビジター記録はありません</div>'}
+
+    <div class="rep-sec">② フリー／オールフリー 来てる・来てない</div>
+    <div class="rep-note">月謝（月4・月8）の人は金額が決まっているので、ここではフリー系だけ出します。0回の人が上です。</div>
+    <div class="attend-progress">
+      <span>対象 <b>${freeStudents.length}</b> 人</span>
+      <span class="p-none">今月0回 <b>${freeZero.length}</b> 人</span>
+    </div>
+    ${freeStudents.length ? `<table><thead><tr><th>会員番号</th><th>氏名</th><th>プラン</th><th>今月</th><th>最終</th></tr></thead><tbody>
+      ${freeStudents.map(s=>`<tr class="${counts[s.id]?'':'zero-row'}"><td>${s.member_no}</td><td>${s.name}</td>
+        <td><span class="badge ${s.plan}">${s.plan}</span></td>
+        <td class="big-num">${counts[s.id]||0}回</td>
+        <td>${lastDate[s.id] ? lastDate[s.id].slice(5).replace('-','/') : '—'}</td></tr>`).join('')}
+      </tbody></table>` : '<div class="empty">フリー／オールフリーの人がいません</div>'}
+
+    <div class="rep-sec">③ 先生のクラス回数（給与の回数）</div>
+    <div class="rep-note">実施回数＝出席記録がある日。予定はその曜日の日数（今月は今日まで）。単価はクラスごとに違うので、金額は管理者が回数に掛けて計算してください。「記録なし」の日は、休講か付け忘れか確認用です。</div>
+    ${instructors.length ? instructors.map(ins=>`
+      <div style="font-weight:800;margin:12px 0 4px;">${ins.name}先生　合計 <span class="big-num">${ins.sessions}</span> 回</div>
+      <table><thead><tr><th>クラス</th><th>実施</th><th>予定</th><th>出席延べ</th></tr></thead><tbody>
+      ${ins.items.map(x=>`<tr><td>${x.cls.name}<div class="dates-small">${DOW[x.cls.day_of_week]}曜 ${x.dates.map(d=>d.slice(5).replace('-','/')).join('・')||'記録なし'}${x.missing.length?`<br><span style="color:var(--warn);">記録なし: ${x.missing.map(d=>d.slice(5).replace('-','/')).join('・')}</span>`:''}</div></td>
+        <td class="big-num">${x.sessions}回</td><td>${x.scheduled}回</td><td>${x.presentCount}人</td></tr>`).join('')}
+      </tbody></table>`).join('') : '<div class="empty">クラスがありません</div>'}
+
+    <div class="rep-sec">参考：プラン別人数</div>
+    <div class="row" style="flex-wrap:wrap;gap:8px;">
+      ${PLANS.map(p=>`<span class="badge ${p}">${p}: ${planTotals[p]||0}名</span>`).join('')}
+    </div>`;
 }
 </script>
 </body>
