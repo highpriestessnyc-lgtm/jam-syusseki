@@ -86,6 +86,28 @@
   .home-tile.primary{background:linear-gradient(135deg,var(--accent),#ff8aae);border-color:var(--accent);color:#1a0510;}
   .home-tile.primary .hsub{color:#4a1428;}
   .home-tile.accent2{border-color:var(--accent2);}
+  /* 受付タップ高速化 */
+  button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+  button:active{transform:scale(.97);}
+  .student-row{gap:10px;padding:8px 6px;border-radius:12px;}
+  .student-row[data-status="present"]{background:rgba(61,220,132,.12);}
+  .student-row[data-status="absent"]{background:rgba(255,90,90,.10);opacity:.75;}
+  .student-row .who{flex:1;min-width:0;}
+  .student-row .flex-row{flex:none;}
+  .checkin-btn{min-width:76px;min-height:56px;font-size:16px;border-radius:14px;}
+  .attend-progress{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;}
+  .attend-progress span{font-size:13px;font-weight:800;padding:5px 10px;border-radius:999px;background:var(--card2);}
+  .attend-progress .p-present{color:var(--good);} .attend-progress .p-absent{color:var(--bad);} .attend-progress .p-none{color:var(--warn);}
+  .filter-chips{display:flex;gap:6px;margin:8px 0;}
+  .filter-chips button{flex:1;padding:10px 4px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--muted);font-size:13px;font-weight:800;min-height:44px;}
+  .filter-chips button.active{background:var(--accent2);color:#08202b;border-color:var(--accent2);}
+  .bulk-present{width:100%;padding:13px;border-radius:12px;border:1px solid var(--good);background:rgba(61,220,132,.14);color:var(--good);font-size:15px;font-weight:800;margin:6px 0 4px;min-height:50px;}
+  .walkin-chips{display:flex;flex-wrap:wrap;gap:7px;}
+  .walkin-chip{padding:11px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:14px;font-weight:700;min-height:46px;text-align:left;}
+  .walkin-chip small{color:var(--muted);font-weight:600;}
+  .walkin-chip.done{background:var(--good);border-color:var(--good);color:#052b16;}
+  .walkin-chip.done small{color:#14532d;}
+  .class-search{margin:2px 0 4px;}
 </style>
 </head>
 <body>
@@ -347,7 +369,11 @@ async function buildClassCard(cls, date, showSchoolName){
   const { data: todayGuests } = await sb.from('attendance').select('id,guest_name,status,visitor_type')
     .eq('attended_on', date).eq('class_id', cls.id).is('student_id', null);
 
-  const displayed = eligible.filter(s => hasRoster ? (rosterIds.has(s.id) || checkedIds.has(s.id)) : checkedIds.has(s.id));
+  const displayed = eligible.filter(s => hasRoster ? (rosterIds.has(s.id) || checkedIds.has(s.id)) : checkedIds.has(s.id))
+    .slice().sort((a,b)=>{
+      const rank = st => statusMap[st.id] ? (statusMap[st.id]==='present' ? 1 : 2) : 0;
+      return rank(a)-rank(b) || compareMemberNo(a,b);
+    });
   const notDisplayed = eligible.filter(s => !displayed.includes(s));
 
   const schoolName = showSchoolName ? (schools.find(sc=>sc.id===cls.school_id)||{}).name || '' : '';
@@ -374,8 +400,8 @@ async function buildClassCard(cls, date, showSchoolName){
     else if(overLimit) presentClass += ' limit';
     if(status === 'absent') absentClass += ' done-absent';
     return `
-      <div class="student-row">
-        <div>
+      <div class="student-row" data-student-id="${st.id}" data-status="${status||''}" data-name="${st.name} ${st.member_no}">
+        <div class="who">
           <div class="sname">${st.name}<span class="badge ${st.plan}">${st.plan}</span></div>
           <div class="smeta">${st.member_no} ・ 今月 <span class="count-num">${monthCount}</span>${limit ? '/'+limit : ''}回</div>
           <select class="small visitor-select" style="margin-top:4px;display:${status==='present'?'':'none'};" onchange="setVisitorType('${st.id}','${cls.id}','${date}',this.value)">${visitorOptions(visitorType)}</select>
@@ -429,9 +455,27 @@ async function buildClassCard(cls, date, showSchoolName){
     weekTableHtml = `<table>${head}${body}</table><div class="muted small" style="margin-top:6px;">✓出席 ／ ✗欠席</div>`;
   }
 
-  let html = `<div class="card">
+  const nPresent = displayed.filter(st=>statusMap[st.id]==='present').length;
+  const nAbsent = displayed.filter(st=>statusMap[st.id]==='absent').length;
+  const nNone = displayed.length - nPresent - nAbsent;
+  const unregisteredIds = displayed.filter(st=>!statusMap[st.id]).map(st=>st.id);
+  let html = `<div class="card attend-card" data-filter="all">
     <div class="class-header">${cls.name}${schoolName?` <span class="muted">／${schoolName}</span>`:''}</div>
-    <div class="class-sub">${DOW[dow]}曜日${hasRoster ? '・登録メンバー '+rosterIds.size+'名' : '・登録メンバー未設定(出席済みのみ表示)'}</div>
+    <div class="class-sub">${DOW[dow]}曜日${hasRoster ? '・登録メンバー '+rosterIds.size+'名' : '・登録メンバー未設定(出席済みのみ表示)'}・未登録が上に並びます</div>
+    <div class="attend-progress">
+      <span class="p-present">出席 <b class="cnt-present">${nPresent}</b></span>
+      <span class="p-absent">欠席 <b class="cnt-absent">${nAbsent}</b></span>
+      <span class="p-none">未登録 <b class="cnt-none">${nNone}</b></span>
+    </div>
+    ${displayed.length ? `
+    <div class="filter-chips">
+      <button class="active" onclick="filterClassRows(this,'all')">全員 ${displayed.length}</button>
+      <button onclick="filterClassRows(this,'none')">未登録だけ</button>
+      <button onclick="filterClassRows(this,'present')">出席済み</button>
+    </div>
+    <input type="text" class="class-search" placeholder="このクラス内を名前・会員番号で検索" oninput="filterClassRows(this)">
+    ${unregisteredIds.length ? `<button class="bulk-present" onclick='markAllPresent(this,"${cls.id}","${date}",${JSON.stringify(unregisteredIds)})'>未登録 ${unregisteredIds.length}人を全員出席にする</button>` : ''}
+    ` : ''}
     <button class="link-btn" onclick="toggleWalkinPanel('${weekTableId}')">今月の出席表(週別)</button>
     <div id="${weekTableId}" style="display:none;margin:8px 0;">${weekTableHtml}</div>
     ${displayed.length ? displayed.map(studentRow).join('') : ''}
@@ -449,16 +493,11 @@ async function buildClassCard(cls, date, showSchoolName){
       <button class="link-btn" onclick="toggleWalkinPanel('${walkInId}')">＋ 名簿から追加</button>
       <div id="${walkInId}" style="display:none;margin-top:8px;">
         <input type="text" placeholder="名前で検索" oninput="filterWalkin('${walkInId}',this.value)" style="margin-bottom:8px;">
-        <div id="${walkInId}_list">
+        <div class="muted small" style="margin-bottom:8px;">名前を1回タップするだけで出席になります</div>
+        <div id="${walkInId}_list" class="walkin-chips">
         ${notDisplayed.length ? notDisplayed.map(st=>`
-          <div class="walkin-item" data-name="${st.name}">
-            <label style="display:flex;align-items:center;gap:8px;">
-              <input type="checkbox" class="walkin-check" value="${st.id}">
-              ${st.name} <span class="muted">(${st.member_no}・${studentSchoolTag(st)}・${st.plan})</span>
-            </label>
-          </div>`).join('') : '<div class="muted small">名簿に該当者がいません</div>'}
+          <button type="button" class="walkin-chip walkin-item" data-name="${st.name} ${st.member_no}" onclick="addWalkinOne(this,'${st.id}','${cls.id}','${date}')">${st.name} <small>${st.member_no}・${studentSchoolTag(st)}・${st.plan}</small></button>`).join('') : '<div class="muted small">名簿に該当者がいません</div>'}
         </div>
-        ${notDisplayed.length ? `<button class="primary small" style="margin-top:8px;" onclick="addSelectedWalkins('${walkInId}','${cls.id}','${date}')">選択した人を出席にする</button>` : ''}
       </div>
     </div>
   </div>`;
@@ -469,10 +508,97 @@ function filterWalkin(panelId, query){
   const list = document.getElementById(panelId + '_list');
   const q = query.trim();
   list.querySelectorAll('.walkin-item').forEach(item=>{
-    item.style.display = item.dataset.name.includes(q) ? '' : 'none';
+    item.style.display = !q || item.dataset.name.includes(q) ? '' : 'none';
   });
 }
 window.filterWalkin = filterWalkin;
+
+/* 受付: クラス内の絞り込み(全員/未登録だけ/出席済み + 検索) */
+function filterClassRows(el, mode){
+  const card = el.closest('.attend-card');
+  if(!card) return;
+  if(mode){
+    card.dataset.filter = mode;
+    card.querySelectorAll('.filter-chips button').forEach(b=>b.classList.toggle('active', b===el));
+  }
+  const q = (card.querySelector('.class-search')?.value || '').trim();
+  const f = card.dataset.filter || 'all';
+  card.querySelectorAll('.student-row[data-student-id]').forEach(row=>{
+    const st = row.dataset.status || '';
+    const okFilter = f==='all' || (f==='none' && !st) || (f==='present' && st==='present');
+    const okSearch = !q || (row.dataset.name||'').includes(q);
+    row.style.display = okFilter && okSearch ? '' : 'none';
+  });
+}
+window.filterClassRows = filterClassRows;
+
+function refreshAttendProgress(card){
+  if(!card) return;
+  const rows = [...card.querySelectorAll('.student-row[data-student-id]')];
+  const set = (sel,n)=>{ const e=card.querySelector(sel); if(e) e.textContent=n; };
+  set('.cnt-present', rows.filter(r=>r.dataset.status==='present').length);
+  set('.cnt-absent', rows.filter(r=>r.dataset.status==='absent').length);
+  set('.cnt-none', rows.filter(r=>!r.dataset.status).length);
+  const bulk = card.querySelector('.bulk-present');
+  const none = rows.filter(r=>!r.dataset.status).length;
+  if(bulk) bulk.style.display = none ? '' : 'none';
+  if(bulk && none) bulk.textContent = `未登録 ${none}人を全員出席にする`;
+}
+window.refreshAttendProgress = refreshAttendProgress;
+
+/* 受付: 名簿から1タップで出席(画面遷移・再読込なし) */
+async function addWalkinOne(btn, studentId, classId, date){
+  if(btn.classList.contains('done')) return;
+  btn.classList.add('done');
+  btn.disabled = true;
+  const original = btn.innerHTML;
+  btn.innerHTML = '✓ ' + original;
+  try{
+    const { data: existing } = await sb.from('attendance').select('id')
+      .eq('student_id', studentId).eq('class_id', classId).eq('attended_on', date).maybeSingle();
+    if(existing){
+      await sb.from('attendance').update({ status:'present' }).eq('id', existing.id);
+    } else {
+      const { error } = await sb.from('attendance').insert({ student_id: studentId, class_id: classId, attended_on: date, status: 'present' });
+      if(error) throw error;
+    }
+  } catch(e){
+    btn.classList.remove('done'); btn.disabled=false; btn.innerHTML=original;
+    alert('保存エラー: '+e.message);
+  }
+}
+window.addWalkinOne = addWalkinOne;
+
+/* 受付: 未登録をまとめて出席(確認あり) */
+async function markAllPresent(btn, classId, date, studentIds){
+  const card = btn.closest('.attend-card');
+  const targets = card ? [...card.querySelectorAll('.student-row[data-student-id]')].filter(r=>!r.dataset.status).map(r=>r.dataset.studentId) : studentIds;
+  if(!targets.length) return;
+  if(!confirm(`未登録の${targets.length}人を全員「出席」にします。よろしいですか？`)) return;
+  btn.disabled = true; btn.textContent = '登録中…';
+  // 先に画面を反映
+  const rows = card ? [...card.querySelectorAll('.student-row[data-student-id]')] : [];
+  rows.forEach(row=>{
+    if(targets.includes(row.dataset.studentId)){
+      row.dataset.status='present';
+      const [p,a] = row.querySelectorAll('.flex-row button');
+      if(p) p.classList.add('done'); if(a) a.classList.remove('done-absent');
+      const vs = row.querySelector('.visitor-select'); if(vs) vs.style.display='';
+      const c = row.querySelector('.count-num'); if(c) c.textContent=(parseInt(c.textContent,10)||0)+1;
+    }
+  });
+  refreshAttendProgress(card);
+  try{
+    await Promise.all(targets.map(async studentId=>{
+      const { data: existing } = await sb.from('attendance').select('id')
+        .eq('student_id', studentId).eq('class_id', classId).eq('attended_on', date).maybeSingle();
+      if(existing) await sb.from('attendance').update({ status:'present' }).eq('id', existing.id);
+      else await sb.from('attendance').insert({ student_id: studentId, class_id: classId, attended_on: date, status:'present' });
+    }));
+  } catch(e){ alert('保存エラー: '+e.message+'\n画面を再読み込みして確認してください'); }
+  btn.disabled = false;
+}
+window.markAllPresent = markAllPresent;
 
 async function addSelectedWalkins(panelId, classId, date){
   const panel = document.getElementById(panelId);
@@ -507,6 +633,8 @@ async function setAttendanceStatus(studentId, classId, date, status, btnEl){
   presentBtn.classList.toggle('done', newStatus === 'present');
   presentBtn.classList.remove('limit');
   absentBtn.classList.toggle('done-absent', newStatus === 'absent');
+  row.dataset.status = newStatus || '';
+  refreshAttendProgress(row.closest('.attend-card'));
   const visitorSelect = row.querySelector('.visitor-select');
   if(visitorSelect) visitorSelect.style.display = newStatus === 'present' ? '' : 'none';
   const countEl = row.querySelector('.count-num');
