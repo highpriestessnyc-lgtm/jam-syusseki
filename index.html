@@ -1032,13 +1032,20 @@ async function renderRoster(main){
     <div class="card">
       <div class="row">
         <div>
-          <div style="font-weight:700;">名簿インポート(CSV)</div>
-          <div class="muted small">列: school_name, member_no, name, plan</div>
+          <div style="font-weight:700;">名簿インポート（写真・Excel・CSV）</div>
+          <div class="muted small">読み取った内容を先に表示します。直してから「この内容で登録」を押してください。列は 会員番号／氏名／プラン／校舎 を自動で見分けます（無ければ左から会員番号・氏名・プランの順）。</div>
         </div>
       </div>
-      <div style="margin-top:8px;"><input type="file" id="csvFile" accept=".csv"></div>
-      <div style="margin-top:8px;"><button class="primary" onclick="importCSV()">インポート実行</button></div>
-      <div id="importResult" class="muted small" style="margin-top:6px;"></div>
+      <div style="margin-top:10px;">
+        <label class="muted small">Excel / CSV ファイル</label>
+        <input type="file" id="csvFile" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" onchange="readRosterFile(this)">
+      </div>
+      <div style="margin-top:10px;">
+        <label class="muted small">名簿の写真（撮影・画像選択）</label>
+        <input type="file" id="photoFile" accept="image/*" onchange="readRosterFile(this)">
+      </div>
+      <div id="importResult" class="muted small" style="margin-top:8px;"></div>
+      <div id="importPreview" style="margin-top:8px;"></div>
     </div>
     <div class="card">
       <div class="row"><div style="font-weight:700;">生徒追加</div></div>
@@ -1105,39 +1112,155 @@ async function addStudent(){
 }
 window.addStudent = addStudent;
 
-async function importCSV(){
-  const file = document.getElementById('csvFile').files[0];
-  if(!file){ alert('CSVファイルを選択してください'); return; }
-  const resultEl = document.getElementById('importResult');
-  resultEl.textContent = '解析中...';
-  Papa.parse(file, {
-    header: true,
-    skipEmptyLines: true,
-    complete: async (res)=>{
-      const schoolByName = {}; schools.forEach(s=>schoolByName[s.name]=s.id);
-      function resolveSchoolId(name){
-        if(schoolByName[name]) return schoolByName[name];
-        const hit = schools.find(s => s.name.startsWith(name) || name.startsWith(s.name.replace('校','')));
-        return hit ? hit.id : null;
-      }
-      let ok=0, skip=0;
-      for(const row of res.data){
-        const schoolId = resolveSchoolId((row.school_name||'').trim());
-        const member_no = (row.member_no||'').trim();
-        const name = (row.name||'').trim();
-        const plan = PLANS.includes((row.plan||'').trim()) ? row.plan.trim() : 'フリー';
-        if(!schoolId || !member_no || !name){ skip++; continue; }
-        const { error } = await sb.from('students')
-          .upsert({ school_id: schoolId, member_no, name, plan, active: true }, { onConflict: 'member_no,school_id' });
-        if(error){ skip++; continue; }
-        ok++;
-      }
-      resultEl.textContent = `完了: ${ok}件登録/更新、${skip}件スキップ`;
-      loadRosterList();
+/* ---- 名簿インポート: 写真(OCR) / Excel / CSV → プレビューで直してから登録 ---- */
+let importRows = [];
+function normalizePlan(v){
+  const t = String(v||'').trim().replace(/\s/g,'');
+  if(PLANS.includes(t)) return t;
+  if(/オール/.test(t)) return 'オールフリー';
+  if(/フリー|free/i.test(t)) return 'フリー';
+  if(/月\s*8|8回/.test(t)) return '月8';
+  if(/月\s*4|4回/.test(t)) return '月4';
+  if(/休会/.test(t)) return '休会';
+  return 'フリー';
+}
+function resolveSchoolIdByName(name){
+  const t = String(name||'').trim();
+  if(!t) return currentSchoolId;
+  const exact = schools.find(s=>s.name===t);
+  if(exact) return exact.id;
+  const hit = schools.find(s => s.name.startsWith(t) || t.startsWith(s.name.replace('校','')));
+  return hit ? hit.id : currentSchoolId;
+}
+// 表(2次元配列) → 名簿行。見出し行があれば列を見分ける
+function rowsFromTable(table){
+  const clean = (table||[]).map(r=>(r||[]).map(c=>String(c==null?'':c).trim())).filter(r=>r.some(c=>c));
+  if(!clean.length) return [];
+  const head = clean[0].map(c=>c.toLowerCase().replace(/\s/g,''));
+  const findCol = keys => head.findIndex(h=>keys.some(k=>h.includes(k)));
+  let col = {
+    member: findCol(['member_no','memberno','会員番号','会員no','番号']),
+    name: findCol(['name','氏名','名前','生徒名']),
+    plan: findCol(['plan','プラン','コース','区分']),
+    school: findCol(['school','校舎','学校']),
+  };
+  let start = 0;
+  if(col.member>=0 || col.name>=0){ start = 1; }
+  else { col = { member:0, name:1, plan:2, school:3 }; }
+  const out = [];
+  for(let i=start;i<clean.length;i++){
+    const r = clean[i];
+    const member_no = col.member>=0 ? (r[col.member]||'') : '';
+    const name = col.name>=0 ? (r[col.name]||'') : '';
+    if(!member_no && !name) continue;
+    out.push({ member_no, name,
+      plan: normalizePlan(col.plan>=0 ? r[col.plan] : ''),
+      school_id: resolveSchoolIdByName(col.school>=0 ? r[col.school] : '') });
+  }
+  return out;
+}
+// OCRテキスト → 名簿行(1行=1人想定。会員番号とプランを抜き、残りを氏名にする)
+function rowsFromOcrText(text){
+  const out = [];
+  String(text||'').split(/\n+/).forEach(line=>{
+    let t = line.trim();
+    if(!t) return;
+    if(/会員番号|氏名|プラン|名簿|member|name|plan/i.test(t) && !/\d/.test(t)) return;
+    let plan = 'フリー';
+    for(const p of ['オールフリー','オール','フリー','月8','月 8','月4','月 4','休会']){
+      if(t.includes(p)){ plan = normalizePlan(p); t = t.replace(p,' '); break; }
     }
+    const m = t.match(/[A-Za-z]{0,3}-?\d{1,6}/);
+    const member_no = m ? m[0] : '';
+    if(m) t = t.replace(m[0],' ');
+    const name = t.replace(/[|｜,、:：;；()（）\[\]]/g,' ').replace(/\s+/g,' ').trim();
+    if(!name && !member_no) return;
+    out.push({ member_no, name, plan, school_id: currentSchoolId });
+  });
+  return out;
+}
+function loadScriptOnce(src){
+  return new Promise((resolve,reject)=>{
+    if(document.querySelector(`script[src="${src}"]`)){ resolve(); return; }
+    const el = document.createElement('script');
+    el.src = src; el.onload = resolve; el.onerror = ()=>reject(new Error('読み込み失敗: '+src));
+    document.head.appendChild(el);
   });
 }
-window.importCSV = importCSV;
+async function readRosterFile(input){
+  const file = input.files && input.files[0];
+  if(!file) return;
+  const resultEl = document.getElementById('importResult');
+  const previewEl = document.getElementById('importPreview');
+  previewEl.innerHTML = '';
+  try{
+    if(file.type.startsWith('image/')){
+      resultEl.textContent = '写真を読み取っています…（少し時間がかかります）';
+      await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+      const { data } = await Tesseract.recognize(file, 'jpn+eng', {
+        logger: m=>{ if(m.status==='recognizing text') resultEl.textContent = `写真を読み取っています… ${Math.round((m.progress||0)*100)}%`; }
+      });
+      importRows = rowsFromOcrText(data.text);
+    } else if(/\.xlsx?$/i.test(file.name)){
+      resultEl.textContent = 'Excelを読み取っています…';
+      await loadScriptOnce('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js');
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type:'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const table = XLSX.utils.sheet_to_json(ws, { header:1, defval:'' });
+      importRows = rowsFromTable(table);
+    } else {
+      resultEl.textContent = 'CSVを読み取っています…';
+      const text = await file.text();
+      const res = Papa.parse(text, { skipEmptyLines:true });
+      importRows = rowsFromTable(res.data);
+    }
+    if(!importRows.length){
+      resultEl.textContent = '読み取れる行がありませんでした。写真は名簿全体がまっすぐ写るように撮り直してみてください。';
+      return;
+    }
+    resultEl.textContent = `${importRows.length}件読み取りました。間違いを直してから登録してください（会員番号が空の行は登録されません）。`;
+    renderImportPreview();
+  } catch(e){
+    resultEl.textContent = '読み取りエラー: ' + e.message;
+  }
+}
+window.readRosterFile = readRosterFile;
+function renderImportPreview(){
+  const el = document.getElementById('importPreview');
+  el.innerHTML = `
+    <div style="overflow-x:auto;"><table><thead><tr><th>会員番号</th><th>氏名</th><th>プラン</th><th>校舎</th><th></th></tr></thead><tbody>
+    ${importRows.map((r,i)=>`<tr>
+      <td><input type="text" value="${(r.member_no||'').replace(/"/g,'&quot;')}" style="width:84px" onchange="importRows[${i}].member_no=this.value.trim()"></td>
+      <td><input type="text" value="${(r.name||'').replace(/"/g,'&quot;')}" style="width:120px" onchange="importRows[${i}].name=this.value.trim()"></td>
+      <td><select onchange="importRows[${i}].plan=this.value">${PLANS.map(p=>`<option value="${p}" ${p===r.plan?'selected':''}>${p}</option>`).join('')}</select></td>
+      <td><select onchange="importRows[${i}].school_id=this.value">${schools.map(sc=>`<option value="${sc.id}" ${sc.id===r.school_id?'selected':''}>${sc.name}</option>`).join('')}</select></td>
+      <td><button class="danger" onclick="importRows.splice(${i},1);renderImportPreview()">削除</button></td>
+    </tr>`).join('')}
+    </tbody></table></div>
+    <div class="flex-row" style="margin-top:10px;">
+      <button class="ghost" onclick="importRows.push({member_no:'',name:'',plan:'フリー',school_id:currentSchoolId});renderImportPreview()">＋ 行を追加</button>
+      <button class="primary" style="flex:1;padding:13px;" onclick="confirmImport()">この内容で登録（${importRows.length}件）</button>
+    </div>`;
+}
+window.renderImportPreview = renderImportPreview;
+async function confirmImport(){
+  const resultEl = document.getElementById('importResult');
+  let ok=0, skip=0;
+  resultEl.textContent = '登録中…';
+  for(const r of importRows){
+    if(!r.school_id || !r.member_no || !r.name){ skip++; continue; }
+    const { error } = await sb.from('students')
+      .upsert({ school_id: r.school_id, member_no: r.member_no, name: r.name, plan: r.plan, active: true },
+              { onConflict: 'member_no,school_id' });
+    if(error){ skip++; continue; }
+    ok++;
+  }
+  resultEl.textContent = `完了: ${ok}件登録/更新、${skip}件スキップ（会員番号・氏名が空の行など）`;
+  if(ok){ importRows = []; document.getElementById('importPreview').innerHTML=''; }
+  loadRosterList();
+}
+window.confirmImport = confirmImport;
 
 /* ---------------- クラス管理 ---------------- */
 async function renderClasses(main){
