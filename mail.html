@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>STREET DANCE STUDIO JAM メルマガ登録</title>
+<meta name="description" content="休講・代講・イベントのお知らせをメールで受け取れます。登録は1分。家族の追加登録もできます。">
+<style>
+:root{--bg:#0a0a0a;--card:#161616;--line:#2c2c2c;--txt:#f5f5f5;--mut:#a8a8a8;--acc:#ffd400;--acc2:#ff3b6b;--ok:#2ee66b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;line-height:1.6}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 80px}
+.hero{text-align:center;padding:28px 0 8px}
+.logo{font-size:13px;letter-spacing:.35em;color:var(--acc);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:10px 0 6px;font-weight:900}
+h1.y{color:var(--acc)}
+.sub{color:var(--mut);font-size:15px}
+.badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0 4px}
+.badge{border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;background:var(--card)}
+.badge b{color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:18px}
+label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:16px 0 6px}
+label:first-child{margin-top:0}
+.req{color:var(--acc2)}
+input,select,textarea{width:100%;background:#0f0f0f;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:14px;font-size:16px;font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+textarea{min-height:110px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:#0f0f0f;color:var(--txt);border-radius:999px;padding:10px 16px;font-size:15px;cursor:pointer;font-family:inherit}
+.chip.on{background:var(--acc);color:#000;border-color:var(--acc);font-weight:800}
+.fam{border:1px dashed #444;border-radius:14px;padding:14px;margin-top:12px;position:relative}
+.fam.del{position:absolute;top:8px;right:10px;background:none;border:none;color:var(--mut);font-size:20px;cursor:pointer}
+.addfam{width:100%;margin-top:14px;background:none;border:1px dashed #555;color:var(--acc);border-radius:12px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+.consent{display:flex;gap:10px;align-items:flex-start;margin-top:18px;font-size:13px;color:var(--mut)}
+.consent input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--acc)}
+.bigbtn{width:100%;margin-top:20px;background:var(--acc);color:#000;border:none;border-radius:14px;padding:18px;font-size:18px;font-weight:900;cursor:pointer;font-family:inherit}
+.bigbtn:disabled{opacity:.45}
+.subbtn{width:100%;margin-top:10px;background:#222;color:var(--txt);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+.msg{margin-top:14px;border-radius:12px;padding:14px;font-size:14px;display:none;white-space:pre-wrap}
+.msg.ok{display:block;background:#0d2b17;border:1px solid var(--ok);color:#c9ffd9}
+.msg.err{display:block;background:#2b0d16;border:1px solid var(--acc2);color:#ffd3df}
+.note{font-size:12px;color:var(--mut);margin-top:14px}
+.done{text-align:center;padding:50px 0}
+.done.mark{font-size:64px}
+.tabs{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
+.tab{flex:1;min-width:70px;background:#1c1c1c;border:1px solid var(--line);color:var(--mut);border-radius:12px;padding:12px 4px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+.tab.on{background:var(--acc);color:#000;border-color:var(--acc)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.stat{display:flex;gap:8px;margin-top:14px}
+.stat div{flex:1;background:#0f0f0f;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:22px;color:var(--acc)}
+.stat span{font-size:11px;color:var(--mut)}
+.person{border-bottom:1px solid var(--line);padding:10px 0;font-size:14px}
+.person small{color:var(--mut);display:block;word-break:break-all}
+.person.ops{float:right}
+.person.ops button{background:#222;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:4px 10px;margin-left:6px;cursor:pointer;font-family:inherit}
+.off{opacity:.45}
+.poster{background:#fff;color:#000;border-radius:18px;padding:28px 20px;text-align:center;margin-top:18px}
+.poster h2{font-size:30px;margin:6px 0;font-weight:900;line-height:1.3}
+.poster.plogo{letter-spacing:.3em;font-size:12px;font-weight:800}
+#qr{display:flex;justify-content:center;margin:18px 0}
+#qr img,#qr canvas{border:8px solid #fff}
+.poster ul{text-align:left;display:inline-block;margin:8px 0;padding-left:20px;font-size:15px}
+.hidden{display:none!important}
+@media print{body{background:#fff}.noprint{display:none!important}.wrap{max-width:none;padding:0}.poster{border-radius:0;margin:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ===== 登録 ===== -->
+<section id="view-register">
+<div class="hero">
+<div class="logo">STREET DANCE STUDIO JAM</div>
+<h1>お知らせメール<br><span class="y">登録フォーム</span></h1>
+<p class="sub">休講・代講・振替、イベントや発表会のお知らせを<br>メールでお届けします。</p>
+<div class="badges">
+<span class="badge"><b>1分</b>で登録</span>
+<span class="badge">家族も<b>追加OK</b></span>
+<span class="badge">配信停止は<b>いつでも</b></span>
+</div>
+</div>
+
+<div class="card">
+<label>生徒さんのお名前 <span class="req">必須</span></label>
+<input id="r-name" type="text" placeholder="例：山田 はな" autocomplete="name">
+
+<label>通っている校舎 <span class="req">必須</span></label>
+<div class="chips" id="r-campus"></div>
+
+<label>クラス・先生名（任意）</label>
+<input id="r-class" type="text" placeholder="例：SHINDY HOUSE / K-POP など">
+
+<label>このメールを受け取る人</label>
+<div class="chips" id="r-relation"></div>
+
+<label>メールアドレス <span class="req">必須</span></label>
+<input id="r-email" type="email" placeholder="example@mail.com" autocomplete="email" inputmode="email">
+
+<div id="family-area"></div>
+<button class="addfam" id="add-family" type="button">＋ 家族を追加する（お父さん・お母さん・きょうだい）</button>
+
+<div class="consent">
+<input type="checkbox" id="r-consent">
+<span>STREET DANCE STUDIO JAM からのお知らせメールを受け取ることに同意します。登録した情報はスタジオからの連絡以外には使いません。</span>
+</div>
+
+<button class="bigbtn" id="r-submit" type="button">登録する</button>
+<div class="msg" id="r-msg"></div>
+<p class="note">迷惑メールフォルダに入ることがあります。登録後は受信設定で studio-jam.com からのメールを許可してください。アドレスを変更したときは、もう一度このフォームから登録し直してください。</p>
+</div>
+</section>
+
+<!-- ===== 登録完了 ===== -->
+<section id="view-done" class="hidden">
+<div class="done">
+<div class="mark">🎉</div>
+<h1>登録できました！</h1>
+<p class="sub" id="done-text">次回のお知らせからメールでお届けします。</p>
+<button class="subbtn" onclick="location.hash='';location.reload()">別の家族も登録する</button>
+</div>
+</section>
+
+<!-- ===== 管理 ===== -->
+<section id="view-admin" class="hidden">
+<div class="hero">
+<div class="logo">STREET DANCE STUDIO JAM</div>
+<h1 style="font-size:26px">メルマガ管理</h1>
+</div>
+
+<div class="card" id="admin-login">
+<label>管理者パスコード</label>
+<input id="a-pass" type="password" placeholder="パスコードを入力">
+<button class="bigbtn" id="a-login" type="button">開く</button>
+<div class="msg" id="a-login-msg"></div>
+</div>
+
+<div id="admin-main" class="hidden">
+<div class="stat">
+<div><b id="st-total">0</b><span>登録者</span></div>
+<div><b id="st-active">0</b><span>配信中</span></div>
+<div><b id="st-emails">0</b><span>送信先アドレス</span></div>
+</div>
+<div class="tabs">
+<button class="tab on" data-tab="send">発信</button>
+<button class="tab" data-tab="list">登録者</button>
+<button class="tab" data-tab="import">取り込み</button>
+<button class="tab" data-tab="poster">QRポスター</button>
+</div>
+
+<!-- 発信 -->
+<div class="card" id="tab-send">
+<label>お知らせの種類</label>
+<select id="s-template">
+<option value="monthly">月の休講・代講等お知らせ（TimeTreeから自動作成）</option>
+<option value="closed">休校・お休み案内</option>
+<option value="substitute">代講案内</option>
+<option value="event">イベント案内</option>
+<option value="free">自由文</option>
+</select>
+
+<div id="s-timetree">
+<label>TimeTreeの予定を貼り付け（または.ics ファイル）</label>
+<textarea id="s-events" placeholder="1行に1予定。例：&#10;12/20(土) 休講 鹿児島本校 SHINDY HOUSE&#10;12/21(日) 代講 吉野校 ORIE → AYAKA&#10;12/28〜1/3 全校 お正月休み&#10;1/18(日) イベント 吉野カップ 本校"></textarea>
+<div class="row" style="margin-top:8px">
+<input type="file" id="s-ics" accept=".ics,text/calendar">
+<input type="month" id="s-month">
+</div>
+<p class="note">「休講・休校・お休み／代講・代行／振替・時間変更／イベント」の言葉と校舎名を読み取って、校舎ごとに自動で振り分けます。1件ずつのチェックは不要です。振り分けできなかった予定だけ最後にまとめて表示します。</p>
+</div>
+
+<div id="s-quick" class="hidden">
+<label>日付・内容（1行に1件）</label>
+<textarea id="s-quick-text" placeholder="例：12/28(日)〜1/3(土) 全校お正月休みのため休校します"></textarea>
+</div>
+
+<button class="subbtn" id="s-generate" type="button">✨ お知らせ文を自動で作る</button>
+
+<label>件名</label>
+<input id="s-subject" type="text">
+<label>本文</label>
+<textarea id="s-body" style="min-height:260px"></textarea>
+
+<label>送る校舎（タップで切替・未選択＝全校）</label>
+<div class="chips" id="s-campus"></div>
+<p class="note" id="s-count"></p>
+
+<div id="s-batches"></div>
+<div class="row">
+<button class="subbtn" id="s-copy-addr" type="button">送信先をコピー</button>
+<button class="subbtn" id="s-copy-body" type="button">本文をコピー</button>
+</div>
+<div class="msg" id="s-msg"></div>
+<p class="note">送信ボタンはメールアプリを開きます（宛先はBCCに自動で入ります）。50件ごとに分かれるので、ボタンを順に押して送信してください。本文は自動で入りますが、入らないメールアプリでは「本文をコピー」から貼り付けてください。</p>
+</div>
+
+<!-- 登録者 -->
+<div class="card hidden" id="tab-list">
+<div class="row">
+<input id="l-search" type="search" placeholder="名前・アドレスで検索">
+<select id="l-campus"><option value="">全校</option></select>
+</div>
+<div id="l-items" style="margin-top:10px"></div>
+<button class="subbtn" id="l-csv" type="button">CSVで書き出す</button>
+</div>
+
+<!-- 取り込み -->
+<div class="card hidden" id="tab-import">
+<label>今まで登録してあるアドレスを貼り付け</label>
+<textarea id="i-text" placeholder="どんな形でもOK。アドレスだけの行、名前とアドレス、CSV、そのまま貼ってください。重複は自動で除きます。"></textarea>
+<label>校舎が分かる場合（任意・全部に付けます）</label>
+<select id="i-campus"><option value="">指定なし</option></select>
+<button class="bigbtn" id="i-run" type="button">まとめて取り込む</button>
+<div class="msg" id="i-msg"></div>
+</div>
+
+<!-- ポスター -->
+<div id="tab-poster" class="hidden">
+<div class="poster" id="poster-box"></div>
+<button class="bigbtn noprint" onclick="window.print()" type="button">ポスターを印刷する</button>
+</div>
+</div>
+</section>
+
+<!-- ===== ポスター単体 ===== -->
+<section id="view-poster" class="hidden">
+<div class="poster" id="poster-box2"></div>
+<button class="bigbtn noprint" onclick="window.print()" type="button">印刷する</button>
+</section>
+
+</div>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+"use strict";
+const SUPABASE_URL = "https://slqftrvijjzxdwxvbzah.supabase.co";
+const SUPABASE_KEY = "sb_publishable_m2UYYDsCBPsUfBJBLkHCUQ_kVi5e2vT";
+const CAMPUSES = ["鹿児島本校","吉野校","霧島校","川内校","谷山・中山校","種子島校","指宿校"];
+const CAMPUS_ALIAS = {"本校":"鹿児島本校","鹿児島校":"鹿児島本校","谷山中山校":"谷山・中山校","谷山校":"谷山・中山校","中山校":"谷山・中山校","川内":"川内校","霧島":"霧島校","吉野":"吉野校","種子島":"種子島校","指宿":"指宿校"};
+const RELATIONS = ["本人","母","父","保護者","その他"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
+
+async function sbInsert(rows){
+const res = await fetch(SUPABASE_URL+"/rest/v1/mailmagazine_subscribers",{
+method:"POST",
+headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json",Prefer:"return=minimal,resolution=ignore-duplicates"},
+body:JSON.stringify(rows)
+});
+if(!res.ok) throw new Error("登録に失敗しました ("+res.status+")");
+}
+async function sbRpc(fn,args){
+const res = await fetch(SUPABASE_URL+"/rest/v1/rpc/"+fn,{
+method:"POST",
+headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},
+body:JSON.stringify(args)
+});
+const data = await res.json().catch(()=>null);
+if(!res.ok) throw new Error((data&&(data.message||data.hint))||("エラー "+res.status));
+return data;
+}
+
+/* ---------- 登録フォーム ---------- */
+let selCampus="", selRelation="保護者";
+function chipGroup(el,items,get,set){
+el.innerHTML="";
+items.forEach(it=>{
+const b=document.createElement("button");b.type="button";b.className="chip"+(get()===it?" on":"");b.textContent=it;
+b.onclick=()=>{set(it);chipGroup(el,items,get,set);};
+el.appendChild(b);
+});
+}
+chipGroup($("r-campus"),CAMPUSES,()=>selCampus,v=>selCampus=v);
+chipGroup($("r-relation"),RELATIONS,()=>selRelation,v=>selRelation=v);
+["@gmail.com","@yahoo.co.jp","@icloud.com","@docomo.ne.jp","@ezweb.ne.jp","@softbank.ne.jp"].forEach(d=>{
+  const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=d;b.style.padding="6px 12px";b.style.fontSize="13px";
+  b.onclick=()=>{const i=$("r-email");i.value=i.value.split("@")[0]+d;i.focus();};
+  $("r-domains").appendChild(b);
+});
+/* 校舎ごとのQR（?campus=吉野校）で校舎を最初から選択 */
+const qp=new URLSearchParams(location.search).get("campus");
+if(qp&&(CAMPUSES.includes(qp)||CAMPUS_ALIAS[qp])){selCampus=CAMPUS_ALIAS[qp]||qp;chipGroup($("r-campus"),CAMPUSES,()=>selCampus,v=>selCampus=v);}
+
+let famCount=0;
+$("add-family").onclick=()=>{
+famCount++;
+const d=document.createElement("div");d.className="fam";
+d.innerHTML=`<button class="del" type="button" aria-label="削除">×</button>
+<label>家族のお名前</label><input class="f-name" type="text" placeholder="例：山田 たろう">
+<label>続柄</label><select class="f-rel">${RELATIONS.map(r=>`<option>${r}</option>`).join("")}</select>
+<label>メールアドレス（空欄なら上のアドレスと同じ）</label>
+<input class="f-email" type="email" placeholder="空欄でもOK" inputmode="email">`;
+d.querySelector(".del").onclick=()=>d.remove();
+$("family-area").appendChild(d);
+};
+
+$("r-submit").onclick=async()=>{
+const msg=$("r-msg");msg.className="msg";
+const name=$("r-name").value.trim(), email=$("r-email").value.trim().toLowerCase();
+const err=t=>{msg.className="msg err";msg.textContent=t;};
+if(!name) return err("生徒さんのお名前を入力してください。");
+if(!selCampus) return err("通っている校舎を選んでください。");
+if(!validEmail(email)) return err("メールアドレスの形を確認してください。");
+if(!$("r-consent").checked) return err("同意のチェックをお願いします。");
+const group=(crypto.randomUUID?crypto.randomUUID():"g"+Date.now());
+const rows=[{student_name:name,campus:selCampus,class_name:($("r-class")?$("r-class").value.trim():"")||null,relation:selRelation,email,family_group:group,source:"qr"}];
+for(const f of document.querySelectorAll(".fam")){
+const fn=f.querySelector(".f-name").value.trim();
+const fe=(f.querySelector(".f-email").value.trim()||email).toLowerCase();
+if(!fn) continue;
+if(!validEmail(fe)) return err("家族のメールアドレスの形を確認してください。");
+rows.push({student_name:fn,campus:selCampus,class_name:($("r-class")?$("r-class").value.trim():"")||null,relation:f.querySelector(".f-rel").value,email:fe,family_group:group,source:"qr-family"});
+}
+const btn=$("r-submit");btn.disabled=true;btn.textContent="登録中…";
+try{
+await sbInsert(rows);
+$("done-text").textContent=`${name}さん（${selCampus}）の登録が完了しました。次回のお知らせから ${email} へお届けします。`;
+show("done");
+}catch(e){
+const q=JSON.parse(localStorage.getItem("mm-queue")||"[]");q.push(...rows);
+localStorage.setItem("mm-queue",JSON.stringify(q));
+err("通信エラーで登録を完了できませんでした。入力内容はこの端末に保存したので、電波の良い場所でもう一度「登録する」を押してください。\n"+e.message);
+btn.disabled=false;btn.textContent="登録する";
+}
+};
+
+$("done-next").onclick=()=>{
+  $("r-name").value="";$("r-email").value="";$("family-area").innerHTML="";
+  const btn=$("r-submit");btn.disabled=false;btn.textContent="登録する";
+  show("register");$("r-name").focus();
+};
+/* ---------- ポスター ---------- */
+let posterCampus="";
+function posterHTML(){
+return `<div class="plogo">STREET DANCE STUDIO JAM</div>
+<h2>お知らせメール<br>登録のお願い</h2>
+<p>休講・代講・振替、イベントや発表会のお知らせを<br>メールでお届けします。</p>
+<div class="qrbox" style="display:flex;justify-content:center;margin:18px 0"></div>
+<ul>
+<li>QRコードを読み取って、名前・校舎・メールアドレスを入力</li>
+<li>登録は1分で完了します</li>
+<li>お父さん・お母さんなど、家族の追加登録もできます</li>
+<li>配信停止はいつでもできます</li>
+</ul>
+<p style="font-size:13px;color:#555">鹿児島本校・吉野校・霧島校・川内校・谷山・中山校・種子島校・指宿校<br>STREET DANCE STUDIO JAM（鹿児島本校 099-297-6159 / studio-jam.com）</p>`;
+}
+function drawQR(el){
+const url=location.origin+location.pathname;
+if(window.QRCode){ new QRCode(el,{text:url,width:260,height:260,correctLevel:QRCode.CorrectLevel.M});}
+else el.textContent=url;
+}
+
+/* ---------- 管理 ---------- */
+let passcode="", subscribers=[], sendCampuses=new Set();
+$("a-login").onclick=async()=>{
+passcode=$("a-pass").value.trim();
+const msg=$("a-login-msg");msg.className="msg";
+try{
+subscribers=await sbRpc("mm_list",{p:passcode})||[];
+sessionStorage.setItem("mm-pass",passcode);
+$("admin-login").classList.add("hidden");
+$("admin-main").classList.remove("hidden");
+refreshAdmin();
+}catch(e){ msg.className="msg err";msg.textContent="パスコードが違うか、通信エラーです。"+e.message;}
+};
+async function reloadSubs(){ subscribers=await sbRpc("mm_list",{p:passcode})||[]; refreshAdmin();}
+function activeEmails(){
+const list=subscribers.filter(s=>s.status==="active"&&(sendCampuses.size===0||sendCampuses.has(s.campus)||!s.campus));
+return [...new Set(list.map(s=>s.email.toLowerCase()))];
+}
+function refreshAdmin(){
+$("st-total").textContent=subscribers.length;
+$("st-active").textContent=subscribers.filter(s=>s.status==="active").length;
+$("st-emails").textContent=activeEmails().length;
+renderList(); renderBatches();
+}
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===t));
+["send","list","import","poster"].forEach(k=>$("tab-"+k).classList.toggle("hidden",k!==t.dataset.tab));
+if(t.dataset.tab==="poster"&&!$("poster-box").innerHTML){$("poster-box").innerHTML=posterHTML();drawQR($("poster-box").querySelector(".qrbox"));}
+});
+["l-campus","i-campus"].forEach(id=>{CAMPUSES.forEach(c=>{const o=document.createElement("option");o.textContent=c;$(id).appendChild(o);});});
+chipGroup($("s-campus"),CAMPUSES,()=>null,()=>{});
+$("s-campus").querySelectorAll(".chip").forEach(ch=>ch.onclick=()=>{
+const c=ch.textContent;
+sendCampuses.has(c)?sendCampuses.delete(c):sendCampuses.add(c);
+ch.classList.toggle("on",sendCampuses.has(c));
+refreshAdmin();
+});
+
+/* 登録者一覧 */
+function renderList(){
+const q=($("l-search").value||"").toLowerCase(), c=$("l-campus").value;
+const items=subscribers.filter(s=>(!c||s.campus===c)&&(!q||(s.student_name+" "+s.email).toLowerCase().includes(q)));
+$("l-items").innerHTML=items.length?items.map(s=>`
+<div class="person ${s.status!=="active"?"off":""}">
+<span class="ops">
+<button data-act="toggle" data-id="${s.id}">${s.status==="active"?"停止":"再開"}</button>
+<button data-act="del" data-id="${s.id}">削除</button>
+</span>
+<b>${esc(s.student_name)}</b> ${esc(s.campus||"")} ${esc(s.relation||"")}
+<small>${esc(s.email)}${s.class_name?" / "+esc(s.class_name):""} / ${esc((s.created_at||"").slice(0,10))}</small>
+</div>`).join(""):'<p class="note">まだ登録がありません。</p>';
+$("l-items").querySelectorAll("button").forEach(b=>b.onclick=async()=>{
+const s=subscribers.find(x=>x.id===b.dataset.id);
+if(b.dataset.act==="del"){ if(!confirm(s.student_name+"さんを削除しますか？"))return; await sbRpc("mm_delete",{p:passcode,target:s.id});}
+else await sbRpc("mm_set_status",{p:passcode,target:s.id,new_status:s.status==="active"?"stopped":"active"});
+reloadSubs();
+});
+}
+$("l-search").oninput=renderList; $("l-campus").onchange=renderList;
+$("l-csv").onclick=()=>{
+const csv="名前,校舎,クラス,続柄,メール,状態,登録日\n"+subscribers.map(s=>[s.student_name,s.campus||"",s.class_name||"",s.relation||"",s.email,s.status,(s.created_at||"").slice(0,10)].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));a.download="jam-mailmagazine.csv";a.click();
+};
+
+/* 取り込み */
+$("i-run").onclick=async()=>{
+const msg=$("i-msg");msg.className="msg";
+const campus=$("i-campus").value||null;
+const rows=[],seen=new Set(subscribers.map(s=>s.email.toLowerCase()+"|"+s.student_name));
+for(const line of $("i-text").value.split(/\n/)){
+const m=line.match(/[^\s,;<>"]+@[^\s,;<>"]+\.[^\s,;<>"]+/);
+if(!m) continue;
+const email=m[0].toLowerCase();
+let name=line.replace(m[0],"").replace(/[,;\t<>"]/g," ").trim().split(/\s{2,}/)[0].trim();
+let camp=campus;
+for(const k of [...CAMPUSES,...Object.keys(CAMPUS_ALIAS)]) if(line.includes(k)){camp=CAMPUS_ALIAS[k]||k;name=name.replace(k,"").trim();break;}
+if(!name) name=email.split("@")[0];
+const key=email+"|"+name;
+if(seen.has(key)) continue; seen.add(key);
+rows.push({student_name:name,campus:camp,email,source:"import",relation:"保護者"});
+}
+if(!rows.length){msg.className="msg err";msg.textContent="アドレスが見つかりませんでした。";return;}
+try{
+for(let i=0;i<rows.length;i+=200) await sbInsert(rows.slice(i,i+200));
+msg.className="msg ok";msg.textContent=rows.length+"件を取り込みました（重複は自動で除いています）。";
+$("i-text").value=""; reloadSubs();
+}catch(e){msg.className="msg err";msg.textContent="取り込みに失敗しました。"+e.message;}
+};
+
+/* ---------- TimeTree / 予定の自動振り分け ---------- */
+const WD="日月火水木金土";
+function fmtDate(d){return `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`;}
+function parseEvents(text,baseYear,baseMonth){
+const events=[];
+const push=(date,title)=>{
+let type="other";
+if(/休講|休校|お休み|休み/.test(title)) type="closed";
+else if(/代講|代行/.test(title)) type="substitute";
+else if(/振替|時間変更|場所変更|WS|ワークショップ/.test(title)) type="makeup";
+else if(/イベント|発表会|合宿|体験|カップ|バトル|コンテスト|パーティ|忘年会|新年会/.test(title)) type="event";
+let campus=null;
+for(const k of [...CAMPUSES,...Object.keys(CAMPUS_ALIAS)]) if(title.includes(k)){campus=CAMPUS_ALIAS[k]||k;break;}
+if(/全校/.test(title)) campus="全校";
+events.push({date,title:title.trim(),type,campus});
+};
+if(text.includes("BEGIN:VEVENT")){
+for(const block of text.split("BEGIN:VEVENT").slice(1)){
+const sum=(block.match(/SUMMARY[^:]*:(.+)/)||[])[1]||"";
+const loc=(block.match(/LOCATION[^:]*:(.+)/)||[])[1]||"";
+const dt=(block.match(/DTSTART[^:]*:(\d{4})(\d{2})(\d{2})/)||[]);
+if(!sum||!dt.length) continue;
+push(new Date(+dt[1],+dt[2]-1,+dt[3]),(sum+" "+loc).replace(/\\,/g,",").trim());
+}
+return events;
+}
+for(let line of text.split(/\n/)){
+line=line.trim(); if(!line) continue;
+const range=line.match(/(\d{1,2})\/(\d{1,2})[^\d]*[〜~\-–—]\s*(?:(\d{1,2})\/)?(\d{1,2})/);
+const single=line.match(/(\d{1,2})\/(\d{1,2})/);
+const dayOnly=line.match(/^(\d{1,2})日/);
+let date=null,label="";
+if(range){const y1=baseYear;date=new Date(y1,+range[1]-1,+range[2]);
+const m2=range[3]?+range[3]:+range[1];const y2=(m2<+range[1])?y1+1:y1;
+label=`${fmtDate(date)}〜${fmtDate(new Date(y2,m2-1,+range[4]))}`;}
+else if(single){date=new Date(baseYear,+single[1]-1,+single[2]);label=fmtDate(date);}
+else if(dayOnly&&baseMonth){date=new Date(baseYear,baseMonth-1,+dayOnly[1]);label=fmtDate(date);}
+else {events.push({date:null,title:line,type:"unknown",campus:null});continue;}
+const rest=line.replace(/^\S+\s*/,"").trim()||line;
+push(date,label+" "+rest);
+events[events.length-1].label=label;
+}
+return events;
+}
+function cleanTitle(t,campus){
+let s=t;
+if(campus&&campus!=="全校") s=s.replace(campus,"");
+for(const k of Object.keys(CAMPUS_ALIAS)) s=s.replace(k,"");
+return s.replace(/\s{2,}/g," ").trim();
+}
+const FOOTER=`\n--------------------------------\nSTREET DANCE STUDIO JAM\n鹿児島本校 099-297-6159 / https://studio-jam.com/\n※状況により変更になる場合があります。ホームページの随時確認をお願いします。\n※配信停止をご希望の方は、このメールに返信してください。`;
+
+$("s-template").onchange=()=>{
+const v=$("s-template").value;
+$("s-timetree").classList.toggle("hidden",v!=="monthly");
+$("s-quick").classList.toggle("hidden",v==="monthly"||v==="free");
+};
+$("s-month").value=new Date().toISOString().slice(0,7);
+$("s-ics").onchange=e=>{
+const f=e.target.files[0];if(!f)return;
+f.text().then(t=>{$("s-events").value=t;});
+};
+$("s-generate").onclick=()=>{
+const type=$("s-template").value;
+const [y,m]=$("s-month").value.split("-").map(Number);
+let subject="",body="";
+if(type==="monthly"){
+const events=parseEvents($("s-events").value,y,m)
+.filter(e=>!e.date||(e.date.getFullYear()===y&&e.date.getMonth()===m-1)||e.type==="unknown");
+const known=events.filter(e=>e.type!=="unknown").sort((a,b)=>a.date-b.date);
+const unknown=events.filter(e=>e.type==="unknown");
+subject=`${m}月の休講・代講等お知らせ`;
+body=`いつもSTREET DANCE STUDIO JAMに通っていただき、ありがとうございます。\n${m}月の休講・代行等のお知らせです。\n`;
+const all=known.filter(e=>e.campus==="全校");
+if(all.length) body+="\n"+all.map(e=>"☆"+cleanTitle(e.title,"全校")).join("\n")+"\n";
+for(const campus of CAMPUSES){
+const list=known.filter(e=>e.campus===campus);
+const sec=(label,t)=>{const l=list.filter(e=>e.type===t);return `≪${label}≫\n`+(l.length?l.map(e=>"◯"+cleanTitle(e.title,campus)).join("\n"):"◯なし")+"\n";};
+body+=`\n\n`+sec("休講","closed")+sec("代講","substitute")+sec("振替他","makeup");
+const ev=list.filter(e=>e.type==="event"||e.type==="other");
+if(ev.length) body+="≪イベント他≫\n"+ev.map(e=>"◯"+cleanTitle(e.title,campus)).join("\n")+"\n";
+}
+const nocampus=known.filter(e=>!e.campus);
+if(nocampus.length) body+="\n\n"+nocampus.map(e=>"◯"+e.title).join("\n")+"\n";
+body+=FOOTER;
+if(unknown.length){
+const msg=$("s-msg");msg.className="msg err";
+msg.textContent="日付を読み取れなかった予定が"+unknown.length+"件あります（本文には入れていません）：\n"+unknown.map(e=>"・"+e.title).join("\n");
+} else $("s-msg").className="msg";
+}else{
+const lines=$("s-quick-text").value.trim();
+const names={closed:"休校のお知らせ",substitute:"代講のお知らせ",event:"イベントのお知らせ"};
+subject=`${names[type]||"お知らせ"}`;
+body=`いつもSTREET DANCE STUDIO JAMに通っていただき、ありがとうございます。\n${names[type]||""}です。\n\n${lines}\n`+FOOTER;
+if(type==="free"){subject="お知らせ";body="いつもSTREET DANCE STUDIO JAMに通っていただき、ありがとうございます。\n\n"+FOOTER;}
+}
+$("s-subject").value=subject;$("s-body").value=body;
+renderBatches();
+};
+
+/* 送信 */
+function renderBatches(){
+const emails=activeEmails();
+$("s-count").textContent=`送信先：${emails.length}件${sendCampuses.size?"（"+[...sendCampuses].join("・")+"）":"（全校）"}`;
+$("st-emails").textContent=emails.length;
+const box=$("s-batches");box.innerHTML="";
+if(!emails.length){box.innerHTML='<p class="note">送信先がまだありません。QRポスターから登録してもらうか、「取り込み」で今までのアドレスを入れてください。</p>';return;}
+for(let i=0;i<emails.length;i+=50){
+const batch=emails.slice(i,i+50);
+const b=document.createElement("button");b.className="bigbtn";b.type="button";
+b.textContent=`📩 送信する（${i+1}〜${i+batch.length}件目）`;
+b.onclick=()=>{
+const subject=encodeURIComponent($("s-subject").value);
+const body=encodeURIComponent($("s-body").value);
+location.href=`mailto:?bcc=${encodeURIComponent(batch.join(","))}&subject=${subject}&body=${body}`;
+};
+box.appendChild(b);
+}
+}
+$("s-subject").oninput=renderBatches;$("s-body").oninput=renderBatches;
+async function copyText(t,btn){
+try{await navigator.clipboard.writeText(t);btn.textContent="コピーしました ✓";}
+catch(e){prompt("コピーしてください",t);}
+setTimeout(()=>location.reload,0); // ラベル復帰は再読込なしで下記
+}
+$("s-copy-addr").onclick=e=>{navigator.clipboard.writeText(activeEmails().join(", ")).then(()=>e.target.textContent="コピーしました ✓");};
+$("s-copy-body").onclick=e=>{navigator.clipboard.writeText($("s-subject").value+"\n\n"+$("s-body").value).then(()=>e.target.textContent="コピーしました ✓");};
+
+/* ---------- 画面切替 ---------- */
+function show(view){
+["register","done","admin","poster"].forEach(v=>$("view-"+v).classList.toggle("hidden",v!==view));
+if(view==="poster"&&!$("poster-box2").innerHTML){$("poster-box2").innerHTML=posterHTML();drawQR($("poster-box2").querySelector(".qrbox"));}
+window.scrollTo(0,0);
+}
+function route(){
+const h=location.hash.replace("#","");
+if(h==="admin"){show("admin");const p=sessionStorage.getItem("mm-pass");if(p&&!passcode){$("a-pass").value=p;$("a-login").click();}}
+else if(h==="poster")show("poster");
+else show("register");
+}
+window.addEventListener("hashchange",route);route();
+</script>
+</body>
+</html>
