@@ -188,6 +188,11 @@ textarea{min-height:110px;resize:vertical}
 <div class="chips" id="s-campus"></div>
 <p class="note" id="s-count"></p>
 
+<label>テスト送信（1人だけに送る）</label>
+<div class="row">
+<input id="s-test-addr" type="email" placeholder="テスト先のメールアドレス">
+<button class="subbtn" id="s-test-send" type="button" style="flex:0 0 auto">テスト送信</button>
+</div>
 <div id="s-batches"></div>
 <div class="row">
 <button class="subbtn" id="s-copy-addr" type="button">送信先をコピー</button>
@@ -582,6 +587,14 @@ location.href=`mailto:?bcc=${encodeURIComponent(batch.join(","))}&subject=${subj
 box.appendChild(b);
 }
 }
+$("s-test-send").onclick=()=>{
+const to=$("s-test-addr").value.trim();
+const msg=$("s-msg");
+if(!validEmail(to)){msg.className="msg err";msg.textContent="テスト先のアドレスを入れてください。";return;}
+const subject=encodeURIComponent("【テスト】"+$("s-subject").value);
+const body=encodeURIComponent($("s-body").value);
+location.href="mailto:"+encodeURIComponent(to)+"?subject="+subject+"&body="+body;
+};
 $("s-subject").oninput=renderBatches;$("s-body").oninput=renderBatches;
 async function copyText(t,btn){
 try{await navigator.clipboard.writeText(t);btn.textContent="コピーしました ✓";}
