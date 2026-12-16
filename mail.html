@@ -394,14 +394,14 @@ refreshAdmin();
 /* 登録者一覧 */
 function renderList(){
 const q=($("l-search").value||"").toLowerCase(), c=$("l-campus").value;
-const items=subscribers.filter(s=>(!c||s.campus===c)&&(!q||(s.student_name+" "+s.email).toLowerCase().includes(q)));
+const items=subscribers.filter(s=>(!c||s.campus===c)&&(!q||(s.student_name+" "+s.email+" "+(s.member_no||"")).toLowerCase().includes(q)));
 $("l-items").innerHTML=items.length?items.map(s=>`
 <div class="person ${s.status!=="active"?"off":""}">
 <span class="ops">
 <button data-act="toggle" data-id="${s.id}">${s.status==="active"?"停止":"再開"}</button>
 <button data-act="del" data-id="${s.id}">削除</button>
 </span>
-<b>${esc(s.student_name)}</b> ${esc(s.campus||"")} ${esc(s.relation||"")}
+<b>${esc(s.student_name)}</b> ${s.member_no?"No."+esc(s.member_no)+" ":""}${esc(s.campus||"")} ${esc(s.relation||"")}
 <small>${esc(s.email)}${s.class_name?" / "+esc(s.class_name):""} / ${esc((s.created_at||"").slice(0,10))}</small>
 </div>`).join(""):'<p class="note">まだ登録がありません。</p>';
 $("l-items").querySelectorAll("button").forEach(b=>b.onclick=async()=>{
@@ -413,7 +413,7 @@ reloadSubs();
 }
 $("l-search").oninput=renderList; $("l-campus").onchange=renderList;
 $("l-csv").onclick=()=>{
-const csv="名前,校舎,クラス,続柄,メール,状態,登録日\n"+subscribers.map(s=>[s.student_name,s.campus||"",s.class_name||"",s.relation||"",s.email,s.status,(s.created_at||"").slice(0,10)].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+const csv="会員番号,名前,校舎,クラス,続柄,メール,状態,登録日\n"+subscribers.map(s=>[s.member_no||"",s.student_name,s.campus||"",s.class_name||"",s.relation||"",s.email,s.status,(s.created_at||"").slice(0,10)].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
 const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));a.download="jam-mailmagazine.csv";a.click();
 };
 
@@ -432,7 +432,9 @@ for(const k of [...CAMPUSES,...Object.keys(CAMPUS_ALIAS)]) if(line.includes(k)){
 if(!name) name=email.split("@")[0];
 const key=email+"|"+name;
 if(seen.has(key)) continue; seen.add(key);
-rows.push({student_name:name,campus:camp,email,source:"import",relation:"保護者"});
+let member_no=null;const nm=name.match(/^([0-9A-Za-z\-]+)\s+(.+)$/);
+if(nm){member_no=nm[1];name=nm[2].trim();}
+rows.push({student_name:name,campus:camp,email,source:"import",relation:"保護者",member_no});
 }
 if(!rows.length){msg.className="msg err";msg.textContent="アドレスが見つかりませんでした。";return;}
 try{
