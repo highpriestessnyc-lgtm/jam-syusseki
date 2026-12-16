@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>STREET DANCE STUDIO JAM カレンダー</title>
+<meta name="description" content="休講・代講・振替・イベントの予定カレンダー">
+<style>
+:root{--bg:#0a0a0a;--card:#161616;--line:#2c2c2c;--txt:#f5f5f5;--mut:#a8a8a8;--acc:#ffd400}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;line-height:1.6}
+.wrap{max-width:760px;margin:0 auto;padding:20px 14px 80px}
+.hero{text-align:center;padding:22px 0 6px}
+.logo{font-size:12px;letter-spacing:.35em;color:var(--acc);font-weight:700}
+h1{font-size:30px;margin:8px 0 4px;font-weight:900}h1.y{color:var(--acc)}
+.sub{color:var(--mut);font-size:14px}
+.monthbar{display:flex;align-items:center;justify-content:space-between;margin:18px 0 10px}
+.monthbar b{font-size:22px}
+.navbtn{background:#1c1c1c;border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:10px 18px;font-size:16px;cursor:pointer;font-family:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{border:1px solid var(--line);background:#0f0f0f;color:var(--txt);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer;font-family:inherit}
+.chip.on{background:var(--acc);color:#000;border-color:var(--acc);font-weight:800}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{color:var(--mut);font-size:12px;padding:6px 0}
+td{border:1px solid var(--line);vertical-align:top;height:92px;padding:4px;background:#101010}
+td.out{opacity:.3}td.today{outline:2px solid var(--acc);outline-offset:-2px}
+.dnum{font-size:13px;font-weight:700}
+.ev{display:block;font-size:10.5px;line-height:1.35;border-radius:6px;padding:2px 4px;margin-top:3px;color:#000;font-weight:700;word-break:break-all}
+.t-closed{background:#ff3b6b;color:#fff}.t-substitute{background:#ffd400}.t-makeup{background:#4cc9f0}.t-event{background:#2ee66b}.t-other{background:#ccc}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:18px}
+label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:14px 0 6px}
+input,select,textarea{width:100%;background:#0f0f0f;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:13px;font-size:16px;font-family:inherit}
+.bigbtn{width:100%;margin-top:18px;background:var(--acc);color:#000;border:none;border-radius:14px;padding:16px;font-size:17px;font-weight:900;cursor:pointer;font-family:inherit}
+.msg{margin-top:12px;border-radius:12px;padding:12px;font-size:14px;display:none;white-space:pre-wrap}
+.msg.ok{display:block;background:#0d2b17;border:1px solid #2ee66b;color:#c9ffd9}
+.msg.err{display:block;background:#2b0d16;border:1px solid #ff3b6b;color:#ffd3df}
+.item{border-bottom:1px solid var(--line);padding:10px 0;font-size:14px}
+.item small{color:var(--mut);display:block}
+.item button{float:right;background:#222;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:4px 10px;cursor:pointer;font-family:inherit}
+.hidden{display:none!important}
+.row{display:flex;gap:8px}.row>*{flex:1}
+@media(max-width:560px){td{height:74px}.ev{font-size:9.5px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="hero">
+<div class="logo">STREET DANCE STUDIO JAM</div>
+<h1>JAM<span class="y">カレンダー</span></h1>
+<p class="sub">休講・代講・振替・イベントの予定です</p>
+</div>
+
+<div class="monthbar">
+<button class="navbtn" id="prev">‹ 前月</button><b id="mtitle"></b><button class="navbtn" id="next">翌月 ›</button>
+</div>
+<div class="chips" id="campus-filter"></div>
+<div id="cal"></div>
+<div class="legend">
+<span><i style="background:#ff3b6b"></i>休講・休校</span>
+<span><i style="background:#ffd400"></i>代講</span>
+<span><i style="background:#4cc9f0"></i>振替・時間変更</span>
+<span><i style="background:#2ee66b"></i>イベント</span>
+</div>
+<div class="card"><b>この月の予定</b><div id="month-list" style="margin-top:8px"></div></div>
+
+<section id="admin" class="hidden">
+<div class="card" id="login-box">
+<label>管理者パスコード</label>
+<input id="pass" type="password" placeholder="メルマガ管理と同じパスコード">
+<button class="bigbtn" id="login">開く</button>
+<div class="msg" id="login-msg"></div>
+</div>
+<div class="card hidden" id="add-box">
+<b>予定を追加</b>
+<div class="row"><div><label>日付</label><input id="f-date" type="date"></div>
+<div><label>終了日（期間の場合）</label><input id="f-end" type="date"></div></div>
+<div class="row"><div><label>種類</label><select id="f-type">
+<option value="closed">休講・休校</option><option value="substitute">代講</option>
+<option value="makeup">振替・時間変更</option><option value="event">イベント</option><option value="other">その他</option>
+</select></div>
+<div><label>校舎</label><select id="f-campus"></select></div></div>
+<label>内容</label>
+<input id="f-title" type="text" placeholder="例：SHINDY HOUSE 休講 / ORIE→AYAKA 代講">
+<label>補足（任意）</label>
+<input id="f-note" type="text" placeholder="例：振替は翌週同じ時間">
+<button class="bigbtn" id="add">カレンダーに入れる</button>
+<div class="msg" id="add-msg"></div>
+<p style="font-size:12px;color:var(--mut)">入れた予定はメルマガ管理の「JAMカレンダーから読み込む」で、そのままお知らせ文の材料になります。</p>
+</div>
+</section>
+</div>
+<script>
+"use strict";
+const SUPABASE_URL="https://gebjrhwfaoyjgmysplhb.supabase.co";
+const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdlYmpyaHdmYW95amdteXNwbGhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAyOTM0MjAsImV4cCI6MjA5NTg2OTQyMH0.uvRUg94EYo5bKCFJFLjf_bEqA4607gToTDje4HjgauA";
+const CAMPUSES=["全校","鹿児島本校","吉野校","霧島校","川内校","谷山・中山校","種子島校","指宿校"];
+const TYPES={closed:"休講",substitute:"代講",makeup:"振替",event:"イベント",other:"その他"};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let cur=new Date();cur.setDate(1);
+let events=[],filterCampus="",passcode="";
+
+async function rpc(fn,args){
+const res=await fetch(SUPABASE_URL+"/rest/v1/rpc/"+fn,{method:"POST",
+headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},
+body:JSON.stringify(args)});
+const data=await res.json().catch(()=>null);
+if(!res.ok)throw new Error((data&&data.message)||("エラー "+res.status));
+return data;
+}
+async function load(){
+const y=cur.getFullYear(),m=cur.getMonth();
+const from=new Date(y,m-1,20).toISOString().slice(0,10);
+const to=new Date(y,m+2,10).toISOString().slice(0,10);
+try{
+const res=await fetch(`${SUPABASE_URL}/rest/v1/jam_calendar_events?select=*&event_date=gte.${from}&event_date=lte.${to}&order=event_date`,
+{headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY}});
+events=res.ok?await res.json():[];
+}catch(e){events=[];}
+render();
+}
+function evOn(dateStr){
+return events.filter(e=>{
+const end=e.end_date||e.event_date;
+return dateStr>=e.event_date&&dateStr<=end&&(!filterCampus||e.campus===filterCampus||e.campus==="全校");
+});
+}
+function render(){
+const y=cur.getFullYear(),m=cur.getMonth();
+$("mtitle").textContent=`${y}年${m+1}月`;
+const first=new Date(y,m,1),start=new Date(y,m,1-first.getDay());
+const today=new Date().toISOString().slice(0,10);
+let html="<table><tr>"+"日月火水木金土".split("").map(d=>`<th>${d}</th>`).join("")+"</tr>";
+for(let w=0;w<6;w++){
+html+="<tr>";
+for(let d=0;d<7;d++){
+const dt=new Date(start);dt.setDate(start.getDate()+w*7+d);
+const ds=dt.toISOString().slice(0,10);
+const list=evOn(ds);
+html+=`<td class="${dt.getMonth()!==m?"out":""} ${ds===today?"today":""}"><span class="dnum">${dt.getDate()}</span>`+
+list.map(e=>`<span class="ev t-${e.type}">${esc(e.campus==="全校"?"全校":e.campus.replace("校",""))} ${esc(e.title)}</span>`).join("")+"</td>";
+}
+html+="</tr>";
+if(new Date(start.getFullYear(),start.getMonth(),start.getDate()+(w+1)*7).getMonth()!==m&&w>=4)break;
+}
+$("cal").innerHTML=html+"</table>";
+const ml=events.filter(e=>{const d=new Date(e.event_date+"T00:00:00");return d.getFullYear()===y&&d.getMonth()===m&&(!filterCampus||e.campus===filterCampus||e.campus==="全校");});
+$("month-list").innerHTML=ml.length?ml.map(e=>{
+const d=new Date(e.event_date+"T00:00:00");
+const label=`${d.getMonth()+1}/${d.getDate()}(${"日月火水木金土"[d.getDay()]})`+(e.end_date&&e.end_date!==e.event_date?`〜${e.end_date.slice(5).replace("-","/")}`:"");
+return `<div class="item">${passcode?`<button data-del="${e.id}">削除</button>`:""}<b>${label}</b> ${esc(e.campus)} ${esc(e.title)}${e.note?`<small>${esc(e.note)}</small>`:""}</div>`;
+}).join(""):'<p style="color:var(--mut);font-size:14px">この月の予定はまだ入っていません。</p>';
+$("month-list").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
+if(!confirm("この予定を削除しますか？"))return;
+await rpc("jam_cal_delete",{p:passcode,target:b.dataset.del});load();
+});
+}
+$("prev").onclick=()=>{cur.setMonth(cur.getMonth()-1);load();};
+$("next").onclick=()=>{cur.setMonth(cur.getMonth()+1);load();};
+["",...CAMPUSES.slice(1)].forEach(c=>{
+const b=document.createElement("button");b.className="chip"+(c===""?" on":"");b.textContent=c||"全校舎";
+b.onclick=()=>{filterCampus=c;$("campus-filter").querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===b));render();};
+$("campus-filter").appendChild(b);
+});
+CAMPUSES.forEach(c=>{const o=document.createElement("option");o.textContent=c;$("f-campus").appendChild(o);});
+$("f-date").value=new Date().toISOString().slice(0,10);
+
+if(location.hash==="#admin")$("admin").classList.remove("hidden");
+$("login").onclick=async()=>{
+passcode=$("pass").value.trim();
+try{
+await rpc("mm_list",{p:passcode});
+sessionStorage.setItem("mm-pass",passcode);
+$("login-box").classList.add("hidden");$("add-box").classList.remove("hidden");render();
+}catch(e){const m=$("login-msg");m.className="msg err";m.textContent="パスコードが違います。";}
+};
+const saved=sessionStorage.getItem("mm-pass");
+if(saved&&location.hash==="#admin"){$("pass").value=saved;$("login").click();}
+$("add").onclick=async()=>{
+const m=$("add-msg");m.className="msg";
+const title=$("f-title").value.trim();
+if(!$("f-date").value||!title){m.className="msg err";m.textContent="日付と内容を入れてください。";return;}
+try{
+await rpc("jam_cal_add",{p:passcode,ev:{
+event_date:$("f-date").value,end_date:$("f-end").value||null,
+type:$("f-type").value,campus:$("f-campus").value,title,note:$("f-note").value.trim()||null}});
+m.className="msg ok";m.textContent="カレンダーに入れました。";
+$("f-title").value="";$("f-note").value="";$("f-end").value="";
+const d=new Date($("f-date").value+"T00:00:00");cur=new Date(d.getFullYear(),d.getMonth(),1);load();
+}catch(e){m.className="msg err";m.textContent="入れられませんでした。"+e.message;}
+};
+load();
+</script>
+</body>
+</html>
