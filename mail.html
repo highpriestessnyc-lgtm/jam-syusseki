@@ -513,7 +513,7 @@ const res=await fetch(SUPABASE_URL+"/rest/v1/jam_calendar_events?select=*&event_
 {headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY}});
 const evs=res.ok?await res.json():[];
 if(!evs.length){const msg=$("s-msg");msg.className="msg err";msg.textContent=m+"月の予定がJAMカレンダーにまだ入っていません。";return;}
-const names={closed:"休講",substitute:"代講",makeup:"振替",event:"イベント",other:""};
+const names={closed:"休講",substitute:"代講",makeup:"振替",event:"イベント",rental:"レンタル",other:""};
 $("s-events").value=evs.map(e=>{
 const d=new Date(e.event_date+"T00:00:00");
 let line=(d.getMonth()+1)+"/"+d.getDate();

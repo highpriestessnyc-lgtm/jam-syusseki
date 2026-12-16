@@ -26,7 +26,7 @@ td{border:1px solid var(--line);vertical-align:top;height:92px;padding:4px;backg
 td.out{opacity:.3}td.today{outline:2px solid var(--acc);outline-offset:-2px}
 .dnum{font-size:13px;font-weight:700}
 .ev{display:block;font-size:10.5px;line-height:1.35;border-radius:6px;padding:2px 4px;margin-top:3px;color:#000;font-weight:700;word-break:break-all}
-.t-closed{background:#ff3b6b;color:#fff}.t-substitute{background:#ffd400}.t-makeup{background:#4cc9f0}.t-event{background:#2ee66b}.t-other{background:#ccc}
+.t-closed{background:#ff3b6b;color:#fff}.t-substitute{background:#ffd400}.t-makeup{background:#4cc9f0}.t-event{background:#2ee66b}.t-rental{background:#b388ff}.t-other{background:#ccc}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:10px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:18px}
@@ -62,6 +62,7 @@ input,select,textarea{width:100%;background:#0f0f0f;border:1px solid var(--line)
 <span><i style="background:#ffd400"></i>代講</span>
 <span><i style="background:#4cc9f0"></i>振替・時間変更</span>
 <span><i style="background:#2ee66b"></i>イベント</span>
+<span><i style="background:#b388ff"></i>レンタル</span>
 </div>
 <div class="card"><b>この月の予定</b><div id="month-list" style="margin-top:8px"></div></div>
 
@@ -78,12 +79,13 @@ input,select,textarea{width:100%;background:#0f0f0f;border:1px solid var(--line)
 <button class="navbtn" id="q-closed" type="button" style="background:#ff3b6b;color:#fff;border:none;font-weight:900;padding:16px 4px">休講</button>
 <button class="navbtn" id="q-sub" type="button" style="background:#ffd400;color:#000;border:none;font-weight:900;padding:16px 4px">代行</button>
 <button class="navbtn" id="q-5th" type="button" style="background:#4cc9f0;color:#000;border:none;font-weight:900;padding:16px 4px">5週目休</button>
+<button class="navbtn" id="q-rental" type="button" style="background:#b388ff;color:#000;border:none;font-weight:900;padding:16px 4px">レンタル</button>
 </div>
 <div class="row"><div><label>日付</label><input id="f-date" type="date"></div>
 <div><label>終了日（期間の場合）</label><input id="f-end" type="date"></div></div>
 <div class="row"><div><label>種類</label><select id="f-type">
 <option value="closed">休講・休校</option><option value="substitute">代講</option>
-<option value="makeup">振替・時間変更</option><option value="event">イベント</option><option value="other">その他</option>
+<option value="makeup">振替・時間変更</option><option value="event">イベント</option><option value="rental">レンタル</option><option value="other">その他</option>
 </select></div>
 <div><label>校舎</label><select id="f-campus"></select></div></div>
 <label>内容</label>
@@ -101,7 +103,7 @@ input,select,textarea{width:100%;background:#0f0f0f;border:1px solid var(--line)
 const SUPABASE_URL="https://gebjrhwfaoyjgmysplhb.supabase.co";
 const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdlYmpyaHdmYW95amdteXNwbGhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAyOTM0MjAsImV4cCI6MjA5NTg2OTQyMH0.uvRUg94EYo5bKCFJFLjf_bEqA4607gToTDje4HjgauA";
 const CAMPUSES=["全校","鹿児島本校","吉野校","霧島校","川内校","谷山・中山校","種子島校","指宿校"];
-const TYPES={closed:"休講",substitute:"代講",makeup:"振替",event:"イベント",other:"その他"};
+const TYPES={closed:"休講",substitute:"代講",makeup:"振替",event:"イベント",rental:"レンタル",other:"その他"};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let cur=new Date();cur.setDate(1);
@@ -191,6 +193,7 @@ $("f-title").focus();
 $("q-closed").onclick=()=>quick("closed","");
 $("q-sub").onclick=()=>quick("substitute","");
 $("q-5th").onclick=()=>quick("closed","5週目のためお休み");
+$("q-rental").onclick=()=>quick("rental","スタジオレンタル");
 $("add").onclick=async()=>{
 const m=$("add-msg");m.className="msg";
 const title=$("f-title").value.trim();
