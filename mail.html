@@ -245,12 +245,12 @@ const esc = s => String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;","
 const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
 
 async function sbInsert(rows){
-const res = await fetch(SUPABASE_URL+"/rest/v1/mailmagazine_subscribers",{
+const res = await fetch(SUPABASE_URL+"/rest/v1/rpc/mm_register",{
 method:"POST",
-headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json",Prefer:"return=minimal,resolution=ignore-duplicates"},
-body:JSON.stringify(rows)
+headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},
+body:JSON.stringify({rows})
 });
-if(!res.ok) throw new Error("登録に失敗しました ("+res.status+")");
+if(!res.ok){const d=await res.json().catch(()=>null);throw new Error("登録に失敗しました ("+res.status+")"+(d&&d.message?" "+d.message:""));}
 }
 async function sbRpc(fn,args){
 const res = await fetch(SUPABASE_URL+"/rest/v1/rpc/"+fn,{
