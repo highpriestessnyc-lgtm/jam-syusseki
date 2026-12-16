@@ -360,7 +360,7 @@ passcode=$("a-pass").value.trim();
 const msg=$("a-login-msg");msg.className="msg";
 try{
 subscribers=await sbRpc("mm_list",{p:passcode})||[];
-sessionStorage.setItem("mm-pass",passcode);
+localStorage.setItem("mm-pass",passcode);
 $("admin-login").classList.add("hidden");
 $("admin-main").classList.remove("hidden");
 refreshAdmin();
@@ -597,7 +597,7 @@ window.scrollTo(0,0);
 }
 function route(){
 const h=location.hash.replace("#","");
-if(h==="admin"){show("admin");const p=sessionStorage.getItem("mm-pass");if(p&&!passcode){$("a-pass").value=p;$("a-login").click();}}
+if(h==="admin"){show("admin");const p=localStorage.getItem("mm-pass");if(p&&!passcode){$("a-pass").value=p;$("a-login").click();}}
 else if(h==="poster")show("poster");
 else show("register");
 }

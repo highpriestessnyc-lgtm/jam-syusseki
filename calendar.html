@@ -180,11 +180,11 @@ $("login").onclick=async()=>{
 passcode=$("pass").value.trim();
 try{
 await rpc("mm_list",{p:passcode});
-sessionStorage.setItem("mm-pass",passcode);
+localStorage.setItem("mm-pass",passcode);
 $("login-box").classList.add("hidden");$("add-box").classList.remove("hidden");render();
 }catch(e){const m=$("login-msg");m.className="msg err";m.textContent="パスコードが違います。";}
 };
-const saved=sessionStorage.getItem("mm-pass");
+const saved=localStorage.getItem("mm-pass");
 if(saved&&location.hash==="#admin"){$("pass").value=saved;$("login").click();}
 function quick(type,title){
 $("f-type").value=type;
