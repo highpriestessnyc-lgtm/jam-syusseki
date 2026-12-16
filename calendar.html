@@ -138,13 +138,14 @@ function render(){
 const y=cur.getFullYear(),m=cur.getMonth();
 $("mtitle").textContent=`${y}年${m+1}月`;
 const first=new Date(y,m,1),start=new Date(y,m,1-first.getDay());
-const today=new Date().toISOString().slice(0,10);
+const fmtD=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const today=fmtD(new Date());
 let html="<table><tr>"+"日月火水木金土".split("").map(d=>`<th>${d}</th>`).join("")+"</tr>";
 for(let w=0;w<6;w++){
 html+="<tr>";
 for(let d=0;d<7;d++){
 const dt=new Date(start);dt.setDate(start.getDate()+w*7+d);
-const ds=dt.toISOString().slice(0,10);
+const ds=fmtD(dt);
 const list=evOn(ds);
 html+=`<td class="${dt.getMonth()!==m?"out":""} ${ds===today?"today":""}"><span class="dnum">${dt.getDate()}</span>`+
 list.map(e=>`<span class="ev t-${e.type}">${esc(e.campus==="全校"?"全校":e.campus.replace("校",""))} ${esc(e.title)}</span>`).join("")+"</td>";
