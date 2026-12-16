@@ -194,7 +194,8 @@ textarea{min-height:110px;resize:vertical}
 <div class="chips" id="s-campus"></div>
 <label>送る曜日（タップで切替・未選択＝全曜日）</label>
 <div class="chips" id="s-weekdays"></div>
-<p class="note">曜日を選ぶと、その曜日に通っている人だけに送ります（曜日未登録の人は含まれません）。</p>
+<label style="font-weight:400"><input type="checkbox" id="s-wd-unknown" checked style="width:auto"> 曜日未登録の人も含める（送り漏れ防止）</label>
+<p class="note">曜日はコース変更で変わるので、未登録の人は含めるのが安全です。曜日が入っている人は、その曜日だけに送ります。</p>
 <p class="note" id="s-count"></p>
 
 <label>テスト送信（1人だけに送る）</label>
@@ -394,7 +395,7 @@ refreshAdmin();
 };
 async function reloadSubs(){ subscribers=await sbRpc("mm_list",{p:passcode})||[]; refreshAdmin();}
 function activeEmails(){
-const list=subscribers.filter(s=>s.status==="active"&&(sendCampuses.size===0||sendCampuses.has(s.campus)||!s.campus)&&(sendWeekdays.size===0||(s.weekdays&&[...sendWeekdays].some(w=>s.weekdays.includes(w)))));
+const list=subscribers.filter(s=>s.status==="active"&&(sendCampuses.size===0||sendCampuses.has(s.campus)||!s.campus)&&(sendWeekdays.size===0||(s.weekdays?[...sendWeekdays].some(w=>s.weekdays.includes(w)):($("s-wd-unknown")&&$("s-wd-unknown").checked))));
 return [...new Set(list.map(s=>s.email.toLowerCase()))];
 }
 function refreshAdmin(){
@@ -619,6 +620,7 @@ const subject=encodeURIComponent("【テスト】"+$("s-subject").value);
 const body=encodeURIComponent($("s-body").value);
 location.href="mailto:"+encodeURIComponent(to)+"?subject="+subject+"&body="+body;
 };
+$("s-wd-unknown").onchange=refreshAdmin;
 $("s-subject").oninput=renderBatches;$("s-body").oninput=renderBatches;
 async function copyText(t,btn){
 try{await navigator.clipboard.writeText(t);btn.textContent="コピーしました ✓";}
