@@ -88,25 +88,26 @@ textarea{min-height:110px;resize:vertical}
 <label>通っている校舎 <span class="req">必須</span></label>
 <div class="chips" id="r-campus"></div>
 
+<details style="margin-top:16px">
+<summary style="color:var(--mut);font-size:13px;font-weight:700;cursor:pointer">クラス・先生名、続柄も入れる（任意）</summary>
 <label>クラス・先生名（任意）</label>
 <input id="r-class" type="text" placeholder="例：SHINDY HOUSE / K-POP など">
 
 <label>このメールを受け取る人</label>
 <div class="chips" id="r-relation"></div>
+</details>
 
 <label>メールアドレス <span class="req">必須</span></label>
 <input id="r-email" type="email" placeholder="example@mail.com" autocomplete="email" inputmode="email">
+<div class="chips" id="r-domains" style="margin-top:8px"></div>
 
 <div id="family-area"></div>
 <button class="addfam" id="add-family" type="button">＋ 家族を追加する（お父さん・お母さん・きょうだい）</button>
 
-<div class="consent">
-<input type="checkbox" id="r-consent">
-<span>STREET DANCE STUDIO JAM からのお知らせメールを受け取ることに同意します。登録した情報はスタジオからの連絡以外には使いません。</span>
-</div>
+<p class="note" style="text-align:center">「登録する」を押すと、お知らせメールの受け取りに同意したことになります。<br>登録した情報はスタジオからの連絡以外には使いません。</p>
 
-<button class="bigbtn" id="r-submit" type="button">登録する</button>
 <div class="msg" id="r-msg"></div>
+<button class="bigbtn" id="r-submit" type="button">登録する</button>
 <p class="note">迷惑メールフォルダに入ることがあります。登録後は受信設定で studio-jam.com からのメールを許可してください。アドレスを変更したときは、もう一度このフォームから登録し直してください。</p>
 </div>
 </section>
@@ -117,7 +118,8 @@ textarea{min-height:110px;resize:vertical}
 <div class="mark">🎉</div>
 <h1>登録できました！</h1>
 <p class="sub" id="done-text">次回のお知らせからメールでお届けします。</p>
-<button class="subbtn" onclick="location.hash='';location.reload()">別の家族も登録する</button>
+<button class="bigbtn" id="done-next" type="button">次の人を登録する</button>
+<button class="subbtn" onclick="location.hash='';location.reload()">最初から登録する</button>
 </div>
 </section>
 
@@ -216,6 +218,7 @@ textarea{min-height:110px;resize:vertical}
 
 <!-- ポスター -->
 <div id="tab-poster" class="hidden">
+<div class="card noprint"><label>校舎ごとのQRにする（任意）</label><div class="chips" id="poster-campus"></div></div>
 <div class="poster" id="poster-box"></div>
 <button class="bigbtn noprint" onclick="window.print()" type="button">ポスターを印刷する</button>
 </div>
@@ -301,7 +304,6 @@ const err=t=>{msg.className="msg err";msg.textContent=t;};
 if(!name) return err("生徒さんのお名前を入力してください。");
 if(!selCampus) return err("通っている校舎を選んでください。");
 if(!validEmail(email)) return err("メールアドレスの形を確認してください。");
-if(!$("r-consent").checked) return err("同意のチェックをお願いします。");
 const group=(crypto.randomUUID?crypto.randomUUID():"g"+Date.now());
 const rows=[{student_name:name,campus:selCampus,class_name:($("r-class")?$("r-class").value.trim():"")||null,relation:selRelation,email,family_group:group,source:"qr"}];
 for(const f of document.querySelectorAll(".fam")){
