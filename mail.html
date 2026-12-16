@@ -88,6 +88,12 @@ textarea{min-height:110px;resize:vertical}
 <label>通っている校舎 <span class="req">必須</span></label>
 <div class="chips" id="r-campus"></div>
 
+<label>通っている曜日（複数OK）</label>
+<div class="chips" id="r-weekdays"></div>
+
+<label>会員番号（分かれば）</label>
+<input id="r-member" type="text" placeholder="例：123（会員証に記載）" inputmode="numeric">
+
 <details style="margin-top:16px">
 <summary style="color:var(--mut);font-size:13px;font-weight:700;cursor:pointer">クラス・先生名、続柄も入れる（任意）</summary>
 <label>クラス・先生名（任意）</label>
@@ -186,6 +192,9 @@ textarea{min-height:110px;resize:vertical}
 
 <label>送る校舎（タップで切替・未選択＝全校）</label>
 <div class="chips" id="s-campus"></div>
+<label>送る曜日（タップで切替・未選択＝全曜日）</label>
+<div class="chips" id="s-weekdays"></div>
+<p class="note">曜日を選ぶと、その曜日に通っている人だけに送ります（曜日未登録の人は含まれません）。</p>
 <p class="note" id="s-count"></p>
 
 <label>テスト送信（1人だけに送る）</label>
@@ -280,6 +289,11 @@ el.appendChild(b);
 });
 }
 chipGroup($("r-campus"),CAMPUSES,()=>selCampus,v=>selCampus=v);
+const WEEKDAYS=["月","火","水","木","金","土","日"];
+let selWeekdays=new Set();
+WEEKDAYS.forEach(w=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=w+"曜";
+b.onclick=()=>{selWeekdays.has(w)?selWeekdays.delete(w):selWeekdays.add(w);b.classList.toggle("on",selWeekdays.has(w));};
+$("r-weekdays").appendChild(b);});
 chipGroup($("r-relation"),RELATIONS,()=>selRelation,v=>selRelation=v);
 ["@gmail.com","@yahoo.co.jp","@icloud.com","@docomo.ne.jp","@ezweb.ne.jp","@softbank.ne.jp"].forEach(d=>{
   const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=d;b.style.padding="6px 12px";b.style.fontSize="13px";
@@ -288,7 +302,12 @@ chipGroup($("r-relation"),RELATIONS,()=>selRelation,v=>selRelation=v);
 });
 /* 校舎ごとのQR（?campus=吉野校）で校舎を最初から選択 */
 const qp=new URLSearchParams(location.search).get("campus");
-if(qp&&(CAMPUSES.includes(qp)||CAMPUS_ALIAS[qp])){selCampus=CAMPUS_ALIAS[qp]||qp;chipGroup($("r-campus"),CAMPUSES,()=>selCampus,v=>selCampus=v);}
+if(qp&&(CAMPUSES.includes(qp)||CAMPUS_ALIAS[qp])){selCampus=CAMPUS_ALIAS[qp]||qp;chipGroup($("r-campus"),CAMPUSES,()=>selCampus,v=>selCampus=v);
+const WEEKDAYS=["月","火","水","木","金","土","日"];
+let selWeekdays=new Set();
+WEEKDAYS.forEach(w=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=w+"曜";
+b.onclick=()=>{selWeekdays.has(w)?selWeekdays.delete(w):selWeekdays.add(w);b.classList.toggle("on",selWeekdays.has(w));};
+$("r-weekdays").appendChild(b);});}
 
 let famCount=0;
 $("add-family").onclick=()=>{
@@ -311,13 +330,15 @@ if(!name) return err("生徒さんのお名前を入力してください。");
 if(!selCampus) return err("通っている校舎を選んでください。");
 if(!validEmail(email)) return err("メールアドレスの形を確認してください。");
 const group=(crypto.randomUUID?crypto.randomUUID():"g"+Date.now());
-const rows=[{student_name:name,campus:selCampus,class_name:($("r-class")?$("r-class").value.trim():"")||null,relation:selRelation,email,family_group:group,source:"qr"}];
+const member_no=($("r-member").value.trim()||null);
+const weekdays=selWeekdays.size?[...selWeekdays].join(""):null;
+const rows=[{student_name:name,campus:selCampus,class_name:($("r-class")?$("r-class").value.trim():"")||null,relation:selRelation,email,family_group:group,source:"qr",member_no,weekdays}];
 for(const f of document.querySelectorAll(".fam")){
 const fn=f.querySelector(".f-name").value.trim();
 const fe=(f.querySelector(".f-email").value.trim()||email).toLowerCase();
 if(!fn) continue;
 if(!validEmail(fe)) return err("家族のメールアドレスの形を確認してください。");
-rows.push({student_name:fn,campus:selCampus,class_name:($("r-class")?$("r-class").value.trim():"")||null,relation:f.querySelector(".f-rel").value,email:fe,family_group:group,source:"qr-family"});
+rows.push({student_name:fn,campus:selCampus,class_name:($("r-class")?$("r-class").value.trim():"")||null,relation:f.querySelector(".f-rel").value,email:fe,family_group:group,source:"qr-family",member_no,weekdays});
 }
 const btn=$("r-submit");btn.disabled=true;btn.textContent="登録中…";
 try{
@@ -333,7 +354,7 @@ btn.disabled=false;btn.textContent="登録する";
 };
 
 $("done-next").onclick=()=>{
-  $("r-name").value="";$("r-email").value="";$("family-area").innerHTML="";
+  $("r-name").value="";$("r-email").value="";$("r-member").value="";$("family-area").innerHTML="";
   const btn=$("r-submit");btn.disabled=false;btn.textContent="登録する";
   show("register");$("r-name").focus();
 };
@@ -359,7 +380,7 @@ else el.textContent=url;
 }
 
 /* ---------- 管理 ---------- */
-let passcode="", subscribers=[], sendCampuses=new Set();
+let passcode="", subscribers=[], sendCampuses=new Set(), sendWeekdays=new Set();
 $("a-login").onclick=async()=>{
 passcode=$("a-pass").value.trim();
 const msg=$("a-login-msg");msg.className="msg";
@@ -373,7 +394,7 @@ refreshAdmin();
 };
 async function reloadSubs(){ subscribers=await sbRpc("mm_list",{p:passcode})||[]; refreshAdmin();}
 function activeEmails(){
-const list=subscribers.filter(s=>s.status==="active"&&(sendCampuses.size===0||sendCampuses.has(s.campus)||!s.campus));
+const list=subscribers.filter(s=>s.status==="active"&&(sendCampuses.size===0||sendCampuses.has(s.campus)||!s.campus)&&(sendWeekdays.size===0||(s.weekdays&&[...sendWeekdays].some(w=>s.weekdays.includes(w)))));
 return [...new Set(list.map(s=>s.email.toLowerCase()))];
 }
 function refreshAdmin(){
@@ -389,6 +410,9 @@ if(t.dataset.tab==="poster"&&!$("poster-box").innerHTML){$("poster-box").innerHT
 });
 ["l-campus","i-campus"].forEach(id=>{CAMPUSES.forEach(c=>{const o=document.createElement("option");o.textContent=c;$(id).appendChild(o);});});
 chipGroup($("s-campus"),CAMPUSES,()=>null,()=>{});
+["月","火","水","木","金","土","日"].forEach(w=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=w+"曜";
+b.onclick=()=>{sendWeekdays.has(w)?sendWeekdays.delete(w):sendWeekdays.add(w);b.classList.toggle("on",sendWeekdays.has(w));refreshAdmin();};
+$("s-weekdays").appendChild(b);});
 $("s-campus").querySelectorAll(".chip").forEach(ch=>ch.onclick=()=>{
 const c=ch.textContent;
 sendCampuses.has(c)?sendCampuses.delete(c):sendCampuses.add(c);
@@ -406,7 +430,7 @@ $("l-items").innerHTML=items.length?items.map(s=>`
 <button data-act="toggle" data-id="${s.id}">${s.status==="active"?"停止":"再開"}</button>
 <button data-act="del" data-id="${s.id}">削除</button>
 </span>
-<b>${esc(s.student_name)}</b> ${s.member_no?"No."+esc(s.member_no)+" ":""}${esc(s.campus||"")} ${esc(s.relation||"")}
+<b>${esc(s.student_name)}</b> ${s.member_no?"No."+esc(s.member_no)+" ":""}${esc(s.campus||"")}${s.weekdays?"（"+esc([...s.weekdays].join("・"))+"曜）":""} ${esc(s.relation||"")}
 <small>${esc(s.email)}${s.class_name?" / "+esc(s.class_name):""} / ${esc((s.created_at||"").slice(0,10))}</small>
 </div>`).join(""):'<p class="note">まだ登録がありません。</p>';
 $("l-items").querySelectorAll("button").forEach(b=>b.onclick=async()=>{
@@ -418,7 +442,7 @@ reloadSubs();
 }
 $("l-search").oninput=renderList; $("l-campus").onchange=renderList;
 $("l-csv").onclick=()=>{
-const csv="会員番号,名前,校舎,クラス,続柄,メール,状態,登録日\n"+subscribers.map(s=>[s.member_no||"",s.student_name,s.campus||"",s.class_name||"",s.relation||"",s.email,s.status,(s.created_at||"").slice(0,10)].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+const csv="会員番号,名前,校舎,曜日,クラス,続柄,メール,状態,登録日\n"+subscribers.map(s=>[s.member_no||"",s.student_name,s.campus||"",s.weekdays||"",s.class_name||"",s.relation||"",s.email,s.status,(s.created_at||"").slice(0,10)].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
 const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));a.download="jam-mailmagazine.csv";a.click();
 };
 
@@ -571,7 +595,7 @@ renderBatches();
 /* 送信 */
 function renderBatches(){
 const emails=activeEmails();
-$("s-count").textContent=`送信先：${emails.length}件${sendCampuses.size?"（"+[...sendCampuses].join("・")+"）":"（全校）"}`;
+$("s-count").textContent=`送信先：${emails.length}件${sendCampuses.size?"（"+[...sendCampuses].join("・")+"）":"（全校）"}${sendWeekdays.size?"（"+[...sendWeekdays].map(w=>w+"曜").join("・")+"）":""}`;
 $("st-emails").textContent=emails.length;
 const box=$("s-batches");box.innerHTML="";
 if(!emails.length){box.innerHTML='<p class="note">送信先がまだありません。QRポスターから登録してもらうか、「取り込み」で今までのアドレスを入れてください。</p>';return;}
