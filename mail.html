@@ -50,7 +50,11 @@ textarea{min-height:110px;resize:vertical}
 .stat div{flex:1;background:#0f0f0f;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
 .stat b{display:block;font-size:22px;color:var(--acc)}
 .stat span{font-size:11px;color:var(--mut)}
-.person{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px;font-size:14px;background:#101010}
+.person{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:8px;font-size:14px;background:#101010;cursor:pointer}
+.p-sub{color:var(--mut);font-size:12px;margin-top:2px}
+.p-detail{display:none}
+.person.open .p-detail{display:block}
+.p-arrow{color:var(--mut);font-size:12px}
 .person.off{opacity:.5}
 .p-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .p-name{font-size:17px;font-weight:800}
@@ -438,7 +442,9 @@ const q=($("l-search").value||"").toLowerCase(), c=$("l-campus").value;
 const items=subscribers.filter(s=>(!c||s.campus===c)&&(!q||(s.student_name+" "+s.email+" "+(s.member_no||"")).toLowerCase().includes(q)));
 $("l-items").innerHTML=items.length?items.map(s=>`
 <div class="person ${s.status!=="active"?"off":""}">
-<div class="p-head"><span class="p-name">${esc(s.student_name)}</span>${s.member_no?`<span class="p-no">No.${esc(s.member_no)}</span>`:""}<span class="p-status ${s.status!=="active"?"stopped":""}">${s.status==="active"?"配信中":"停止中"}</span></div>
+<div class="p-head"><span class="p-name">${esc(s.student_name)}</span>${s.member_no?`<span class="p-no">No.${esc(s.member_no)}</span>`:""}<span class="p-status ${s.status!=="active"?"stopped":""}">${s.status==="active"?"配信中":"停止中"}</span><span class="p-arrow">▼</span></div>
+<div class="p-sub">${esc(s.campus||"校舎未登録")}${s.weekdays?" ・ "+[...s.weekdays].map(w=>esc(w)+"曜").join("・"):""}${s.class_name?" ・ "+esc(s.class_name):""}</div>
+<div class="p-detail">
 <dl class="p-grid">
 <dt>校舎</dt><dd>${esc(s.campus||"未登録")}</dd>
 <dt>曜日</dt><dd>${s.weekdays?[...s.weekdays].map(w=>`<span class="p-wd">${esc(w)}曜</span>`).join(""):"未登録"}</dd>
@@ -451,7 +457,9 @@ $("l-items").innerHTML=items.length?items.map(s=>`
 <button class="${s.status==="active"?"stop":"resume"}" data-act="toggle" data-id="${s.id}">${s.status==="active"?"配信を停止":"配信を再開"}</button>
 <button class="del" data-act="del" data-id="${s.id}">削除</button>
 </div>
+</div>
 </div>`).join(""):'<p class="note">まだ登録がありません。</p>';
+$("l-items").querySelectorAll(".person").forEach(p=>p.onclick=e=>{if(e.target.closest("button"))return;p.classList.toggle("open");const a=p.querySelector(".p-arrow");if(a)a.textContent=p.classList.contains("open")?"▲":"▼";});
 $("l-items").querySelectorAll("button").forEach(b=>b.onclick=async()=>{
 const s=subscribers.find(x=>x.id===b.dataset.id);
 if(b.dataset.act==="del"){ if(!confirm(s.student_name+"さんを削除しますか？"))return; await sbRpc("mm_delete",{p:passcode,target:s.id});}
