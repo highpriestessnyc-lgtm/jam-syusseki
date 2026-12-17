@@ -130,6 +130,7 @@ textarea{min-height:110px;resize:vertical}
 <div class="msg" id="r-msg"></div>
 <button class="bigbtn" id="r-submit" type="button">登録する</button>
 <button class="subbtn" type="button" onclick="location.hash='request'">休会・退会・コース変更の連絡はこちら</button>
+<button class="subbtn" type="button" onclick="location.hash='rules'">スタジオ規約・注意事項</button>
 <p class="note">迷惑メールフォルダに入ることがあります。登録後は受信設定で studio-jam.com からのメールを許可してください。アドレスを変更したときは、もう一度このフォームから登録し直してください。</p>
 </div>
 </section>
@@ -162,7 +163,59 @@ textarea{min-height:110px;resize:vertical}
 <textarea id="q-detail" placeholder=""></textarea>
 <div class="msg" id="q-msg"></div>
 <button class="bigbtn" id="q-submit" type="button">スタジオへ送る</button>
+<button class="subbtn" type="button" onclick="location.hash='rules'">スタジオ規約・注意事項</button>
 <button class="subbtn" type="button" onclick="location.hash=''">登録フォームに戻る</button>
+</div>
+</section>
+
+<!-- ===== 規約 ===== -->
+<section id="view-rules" class="hidden">
+<div class="hero">
+<div class="logo">STREET DANCE STUDIO JAM</div>
+<h1 style="font-size:28px">スタジオ規約・<br><span class="y">注意事項</span></h1>
+<p class="sub">入会前・通学中に、必ずご確認ください。</p>
+</div>
+<div class="card">
+<label>1. 料金について</label>
+<p class="note" style="font-size:14px;color:var(--txt)">入会時は「入会金・初月月謝・年会費」がかかります。年会費は休会中も発生します。月謝は毎月、銀行引き落としです。</p>
+<dl class="p-grid" style="font-size:14px">
+<dt>入会金</dt><dd>¥5,000（紹介カードでの入会者は半額）</dd>
+<dt>年会費</dt><dd>¥2,000（毎年10月）</dd>
+<dt>月4回</dt><dd>¥5,500（1クラス）</dd>
+<dt>月8回</dt><dd>¥9,900（2クラス）</dd>
+<dt>フリー</dt><dd>¥14,300（所属校のクラスを全て受講できます）</dd>
+<dt>オールフリー</dt><dd>¥16,500（霧島校を除く全校のクラスを全て受講できます）</dd>
+<dt>KID's</dt><dd>¥4,400（種子島校は月4回コース料金）</dd>
+<dt>BABY</dt><dd>¥2,200（月2回）</dd>
+<dt>リフレッシュ</dt><dd>¥2,200（吉野校 第2・第4土曜日、月謝引き落とし）</dd>
+<dt>ビジター</dt><dd>会員 ¥1,650／非会員 ¥2,200</dd>
+</dl>
+<p class="note" style="font-size:14px;color:var(--txt)">月謝以外に、発表会費・衣装代・イベントやコンテストの参加費・外部イベントの交通費など、別途費用が発生する場合があります。</p>
+
+<label>2. レッスン・休講・代講について</label>
+<p class="note" style="font-size:14px;color:var(--txt)">クラス名・曜日・時間・対象年齢やレベル、月のレッスン回数はクラスごとに決まっています。インストラクターの都合や天災などにより、休講・代講になる場合があります。休講の連絡はメルマガやグループLINEなどでお知らせしますので、メルマガ登録をお願いします。</p>
+
+<label>3. お休み・振替について</label>
+<p class="note" style="font-size:14px;color:var(--txt)">欠席する場合は、必ず事前にご連絡ください。振替レッスンの有無や振替できる条件はクラスごとに異なりますので、担当インストラクターまたはスタジオにご確認ください。</p>
+
+<label>4. 休会・退会・コース変更について</label>
+<p class="note" style="font-size:14px;color:var(--txt)"><b style="color:var(--acc)">退会・休会・コース変更は、前月の15日までに届け出が必要です。</b>このページの「休会・退会・コース変更の連絡」からお送りください。15日以降の提出や、月途中での退会は返金ができませんのでご注意ください。</p>
+
+<label>5. スタジオ内でのマナー</label>
+<p class="note" style="font-size:14px;color:var(--txt)">他の生徒さんへの迷惑行為はおやめください。挨拶・礼儀、仲間を大切にする気持ちを、スタジオ全体で大切にしています。</p>
+
+<label>6. SNS・写真・動画の掲載について</label>
+<p class="note" style="font-size:14px;color:var(--txt)">レッスンや発表会・イベントの写真・動画を、スタジオのSNSやホームページ等に掲載する場合があります。掲載を希望されない場合は、事前にスタジオへお申し出ください。</p>
+
+<label>7. ケガ・体調について</label>
+<p class="note" style="font-size:14px;color:var(--txt)">体調が悪い場合は無理をせず、レッスンをお休みください。ケガや持病など、事前に伝えておきたいことがあればお申し出ください。レッスン中に体調不良やケガがあった場合は、スタジオで対応し、保護者の方へご連絡します。</p>
+
+<label>8. 発表会・イベント・コンテストについて</label>
+<p class="note" style="font-size:14px;color:var(--txt)">発表会やイベント、コンテストへの参加については、都度ご案内します。参加費や衣装代などが別途かかる場合があります。</p>
+
+<p class="note">分からないことがあれば、いつでもスタジオへお聞きください。鹿児島本校 099-297-6159</p>
+<button class="subbtn" type="button" onclick="location.hash=''">登録フォームに戻る</button>
+<button class="subbtn" type="button" onclick="location.hash='request'">休会・退会・コース変更の連絡はこちら</button>
 </div>
 </section>
 
@@ -744,7 +797,7 @@ $("req-items").querySelectorAll("button[data-req]").forEach(b=>b.onclick=async()
 
 /* ---------- 画面切替 ---------- */
 function show(view){
-["register","done","admin","poster","request"].forEach(v=>$("view-"+v).classList.toggle("hidden",v!==view));
+["register","done","admin","poster","request","rules"].forEach(v=>$("view-"+v).classList.toggle("hidden",v!==view));
 if(view==="poster"&&!$("poster-box2").innerHTML){$("poster-box2").innerHTML=posterHTML();drawQR($("poster-box2").querySelector(".qrbox"));}
 window.scrollTo(0,0);
 }
@@ -753,6 +806,7 @@ const h=location.hash.replace("#","");
 if(h==="admin"){show("admin");const p=localStorage.getItem("mm-pass");if(p&&!passcode){$("a-pass").value=p;$("a-login").click();}}
 else if(h==="poster")show("poster");
 else if(h==="request")show("request");
+else if(h==="rules")show("rules");
 else show("register");
 }
 window.addEventListener("hashchange",route);route();
