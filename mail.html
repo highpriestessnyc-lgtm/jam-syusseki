@@ -50,11 +50,22 @@ textarea{min-height:110px;resize:vertical}
 .stat div{flex:1;background:#0f0f0f;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
 .stat b{display:block;font-size:22px;color:var(--acc)}
 .stat span{font-size:11px;color:var(--mut)}
-.person{border-bottom:1px solid var(--line);padding:10px 0;font-size:14px}
-.person small{color:var(--mut);display:block;word-break:break-all}
-.person.ops{float:right}
-.person.ops button{background:#222;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:4px 10px;margin-left:6px;cursor:pointer;font-family:inherit}
-.off{opacity:.45}
+.person{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px;font-size:14px;background:#101010}
+.person.off{opacity:.5}
+.p-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.p-name{font-size:17px;font-weight:800}
+.p-no{background:var(--acc);color:#000;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:800}
+.p-status{margin-left:auto;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;border:1px solid var(--ok);color:var(--ok)}
+.p-status.stopped{border-color:var(--acc2);color:var(--acc2)}
+.p-grid{display:grid;grid-template-columns:64px 1fr;gap:3px 10px;margin-top:10px;font-size:13px}
+.p-grid dt{color:var(--mut);font-weight:700}
+.p-grid dd{margin:0;word-break:break-all}
+.p-wd{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:0 8px;margin-right:4px;font-size:12px;background:#1c1c1c}
+.ops{display:flex;gap:8px;margin-top:12px}
+.ops button{flex:1;border-radius:10px;padding:10px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;border:1px solid var(--line);background:#222;color:var(--txt)}
+.ops button.stop{border-color:#8a6d00;color:var(--acc)}
+.ops button.resume{border-color:var(--ok);color:var(--ok)}
+.ops button.del{border-color:#5c1224;color:#ff7d9c}
 .poster{background:#fff;color:#000;border-radius:18px;padding:28px 20px;text-align:center;margin-top:18px}
 .poster h2{font-size:30px;margin:6px 0;font-weight:900;line-height:1.3}
 .poster.plogo{letter-spacing:.3em;font-size:12px;font-weight:800}
@@ -427,12 +438,19 @@ const q=($("l-search").value||"").toLowerCase(), c=$("l-campus").value;
 const items=subscribers.filter(s=>(!c||s.campus===c)&&(!q||(s.student_name+" "+s.email+" "+(s.member_no||"")).toLowerCase().includes(q)));
 $("l-items").innerHTML=items.length?items.map(s=>`
 <div class="person ${s.status!=="active"?"off":""}">
-<span class="ops">
-<button data-act="toggle" data-id="${s.id}">${s.status==="active"?"停止":"再開"}</button>
-<button data-act="del" data-id="${s.id}">削除</button>
-</span>
-<b>${esc(s.student_name)}</b> ${s.member_no?"No."+esc(s.member_no)+" ":""}${esc(s.campus||"")}${s.weekdays?"（"+esc([...s.weekdays].join("・"))+"曜）":""} ${esc(s.relation||"")}
-<small>${esc(s.email)}${s.class_name?" / "+esc(s.class_name):""} / ${esc((s.created_at||"").slice(0,10))}</small>
+<div class="p-head"><span class="p-name">${esc(s.student_name)}</span>${s.member_no?`<span class="p-no">No.${esc(s.member_no)}</span>`:""}<span class="p-status ${s.status!=="active"?"stopped":""}">${s.status==="active"?"配信中":"停止中"}</span></div>
+<dl class="p-grid">
+<dt>校舎</dt><dd>${esc(s.campus||"未登録")}</dd>
+<dt>曜日</dt><dd>${s.weekdays?[...s.weekdays].map(w=>`<span class="p-wd">${esc(w)}曜</span>`).join(""):"未登録"}</dd>
+<dt>コース</dt><dd>${esc(s.class_name||"未登録")}</dd>
+<dt>続柄</dt><dd>${esc(s.relation||"—")}</dd>
+<dt>メール</dt><dd>${esc(s.email)}</dd>
+<dt>登録日</dt><dd>${esc((s.created_at||"").slice(0,10))}</dd>
+</dl>
+<div class="ops">
+<button class="${s.status==="active"?"stop":"resume"}" data-act="toggle" data-id="${s.id}">${s.status==="active"?"配信を停止":"配信を再開"}</button>
+<button class="del" data-act="del" data-id="${s.id}">削除</button>
+</div>
 </div>`).join(""):'<p class="note">まだ登録がありません。</p>';
 $("l-items").querySelectorAll("button").forEach(b=>b.onclick=async()=>{
 const s=subscribers.find(x=>x.id===b.dataset.id);
