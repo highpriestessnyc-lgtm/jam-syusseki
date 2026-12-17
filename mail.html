@@ -129,7 +129,7 @@ textarea{min-height:110px;resize:vertical}
 
 <div class="msg" id="r-msg"></div>
 <button class="bigbtn" id="r-submit" type="button">登録する</button>
-<button class="subbtn" type="button" onclick="location.hash='request'">休講・退会・コース変更の連絡はこちら</button>
+<button class="subbtn" type="button" onclick="location.hash='request'">休会・退会・コース変更の連絡はこちら</button>
 <p class="note">迷惑メールフォルダに入ることがあります。登録後は受信設定で studio-jam.com からのメールを許可してください。アドレスを変更したときは、もう一度このフォームから登録し直してください。</p>
 </div>
 </section>
@@ -138,7 +138,7 @@ textarea{min-height:110px;resize:vertical}
 <section id="view-request" class="hidden">
 <div class="hero">
 <div class="logo">STREET DANCE STUDIO JAM</div>
-<h1 style="font-size:28px">休講・退会・<br><span class="y">コース変更の連絡</span></h1>
+<h1 style="font-size:28px">休会・退会・<br><span class="y">コース変更の連絡</span></h1>
 <p class="sub">スタジオへの連絡をここから送れます。<br>内容を確認して、スタジオからご連絡します。</p>
 </div>
 <div class="card">
@@ -152,6 +152,12 @@ textarea{min-height:110px;resize:vertical}
 <div class="chips" id="q-campus"></div>
 <label>連絡が取れるメールアドレス <span class="req">必須</span></label>
 <input id="q-email" type="email" placeholder="example@mail.com" autocomplete="email" inputmode="email">
+<div id="q-course-area" class="hidden">
+<label>今のコース</label>
+<div class="chips" id="q-course-from"></div>
+<label>変更したいコース</label>
+<div class="chips" id="q-course-to"></div>
+</div>
 <label id="q-detail-label">内容</label>
 <textarea id="q-detail" placeholder=""></textarea>
 <div class="msg" id="q-msg"></div>
@@ -277,7 +283,7 @@ textarea{min-height:110px;resize:vertical}
 
 <!-- ポスター -->
 <div class="card hidden" id="tab-requests">
-<label>生徒さんからの連絡（休講・退会・コース変更）</label>
+<label>生徒さんからの連絡（休会・退会・コース変更）</label>
 <div id="req-items"><p class="note">読み込み中…</p></div>
 </div>
 <div id="tab-poster" class="hidden">
@@ -690,10 +696,15 @@ $("s-copy-body").onclick=e=>{navigator.clipboard.writeText($("s-subject").value+
 
 
 /* ---------- 連絡フォーム ---------- */
-const REQ_TYPES={"休講":"休む日とクラスを書いてください。例：12月25日（木）SHINDY HOUSE を休みます","退会":"退会希望の月と理由があれば書いてください。例：1月末で退会希望です","コース変更":"今のコースと、変更したいコース・曜日を書いてください。例：月4回 → オールフリー、木曜クラス追加希望","その他":"連絡内容を書いてください"};
+const REQ_TYPES={"休会":"休会希望の月と理由があれば書いてください。例：1月から休会希望です","退会":"退会希望の月と理由があれば書いてください。例：1月末で退会希望です","コース変更":"変更したい時期や曜日があれば書いてください。例：来月から、木曜クラスも通いたいです","その他":"連絡内容を書いてください"};
+const COURSES=["月4回","月8回","フリー","オールフリー","ビジター"];
+let courseFrom="",courseTo="";
+function courseChips(id,set){$(id).innerHTML=COURSES.map(c=>`<button type="button" class="chip" data-c="${c}">${c}</button>`).join("");$(id).querySelectorAll(".chip").forEach(b=>b.onclick=()=>{set(b.dataset.c);$(id).querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===b));});}
+courseChips("q-course-from",c=>courseFrom=c);
+courseChips("q-course-to",c=>courseTo=c);
 let reqType="",reqCampus="";
 $("q-type").innerHTML=Object.keys(REQ_TYPES).map(t=>`<button type="button" class="chip" data-t="${t}">${t}</button>`).join("");
-$("q-type").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{reqType=b.dataset.t;$("q-type").querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===b));$("q-detail").placeholder=REQ_TYPES[reqType];});
+$("q-type").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{reqType=b.dataset.t;$("q-type").querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===b));$("q-detail").placeholder=REQ_TYPES[reqType];$("q-course-area").classList.toggle("hidden",reqType!=="コース変更");});
 $("q-campus").innerHTML=CAMPUSES.map(c=>`<button type="button" class="chip" data-c="${c}">${c}</button>`).join("");
 $("q-campus").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{reqCampus=reqCampus===b.dataset.c?"":b.dataset.c;$("q-campus").querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x.dataset.c===reqCampus));});
 $("q-submit").onclick=async()=>{
@@ -702,9 +713,11 @@ const name=$("q-name").value.trim(),email=$("q-email").value.trim();
 if(!reqType){msg.className="msg err";msg.textContent="連絡の種類を選んでください。";return;}
 if(!name){msg.className="msg err";msg.textContent="お名前を入れてください。";return;}
 if(!validEmail(email)){msg.className="msg err";msg.textContent="メールアドレスを入れてください。";return;}
+if(reqType==="コース変更"&&!courseTo){msg.className="msg err";msg.textContent="変更したいコースを選んでください。";return;}
+const detail=(reqType==="コース変更"?`コース変更：${courseFrom||"（今のコース未選択）"} → ${courseTo}\n`:"")+$("q-detail").value.trim();
 $("q-submit").disabled=true;
 try{
-await sbRpc("jam_req_add",{p_type:reqType,p_name:name,p_member_no:$("q-member").value.trim(),p_campus:reqCampus,p_email:email,p_detail:$("q-detail").value.trim()});
+await sbRpc("jam_req_add",{p_type:reqType,p_name:name,p_member_no:$("q-member").value.trim(),p_campus:reqCampus,p_email:email,p_detail:detail});
 msg.className="msg ok";msg.textContent="送れました。内容を確認して、スタジオからご連絡します。";
 $("q-detail").value="";
 }catch(e){msg.className="msg err";msg.textContent="送信できませんでした。少し待って、もう一度お試しください。";}
