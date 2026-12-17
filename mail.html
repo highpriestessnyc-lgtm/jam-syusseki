@@ -129,7 +129,34 @@ textarea{min-height:110px;resize:vertical}
 
 <div class="msg" id="r-msg"></div>
 <button class="bigbtn" id="r-submit" type="button">登録する</button>
+<button class="subbtn" type="button" onclick="location.hash='request'">休講・退会・コース変更の連絡はこちら</button>
 <p class="note">迷惑メールフォルダに入ることがあります。登録後は受信設定で studio-jam.com からのメールを許可してください。アドレスを変更したときは、もう一度このフォームから登録し直してください。</p>
+</div>
+</section>
+
+<!-- ===== 連絡フォーム ===== -->
+<section id="view-request" class="hidden">
+<div class="hero">
+<div class="logo">STREET DANCE STUDIO JAM</div>
+<h1 style="font-size:28px">休講・退会・<br><span class="y">コース変更の連絡</span></h1>
+<p class="sub">スタジオへの連絡をここから送れます。<br>内容を確認して、スタジオからご連絡します。</p>
+</div>
+<div class="card">
+<label>連絡の種類 <span class="req">必須</span></label>
+<div class="chips" id="q-type"></div>
+<label>生徒さんのお名前 <span class="req">必須</span></label>
+<input id="q-name" type="text" placeholder="例：山田 はな" autocomplete="name">
+<label>会員番号（分かれば）</label>
+<input id="q-member" type="text" placeholder="例：123（会員証に記載）" inputmode="numeric">
+<label>通っている校舎</label>
+<div class="chips" id="q-campus"></div>
+<label>連絡が取れるメールアドレス <span class="req">必須</span></label>
+<input id="q-email" type="email" placeholder="example@mail.com" autocomplete="email" inputmode="email">
+<label id="q-detail-label">内容</label>
+<textarea id="q-detail" placeholder=""></textarea>
+<div class="msg" id="q-msg"></div>
+<button class="bigbtn" id="q-submit" type="button">スタジオへ送る</button>
+<button class="subbtn" type="button" onclick="location.hash=''">登録フォームに戻る</button>
 </div>
 </section>
 
@@ -168,6 +195,7 @@ textarea{min-height:110px;resize:vertical}
 <button class="tab on" data-tab="send">発信</button>
 <button class="tab" data-tab="list">登録者</button>
 <button class="tab" data-tab="import">取り込み</button>
+<button class="tab" data-tab="requests">連絡<span id="req-badge"></span></button>
 <button class="tab" data-tab="poster">QRポスター</button>
 </div>
 
@@ -248,6 +276,10 @@ textarea{min-height:110px;resize:vertical}
 </div>
 
 <!-- ポスター -->
+<div class="card hidden" id="tab-requests">
+<label>生徒さんからの連絡（休講・退会・コース変更）</label>
+<div id="req-items"><p class="note">読み込み中…</p></div>
+</div>
 <div id="tab-poster" class="hidden">
 <div class="card noprint"><label>校舎ごとのQRにする（任意）</label><div class="chips" id="poster-campus"></div></div>
 <div class="poster" id="poster-box"></div>
@@ -408,7 +440,7 @@ $("admin-main").classList.remove("hidden");
 refreshAdmin();
 }catch(e){ msg.className="msg err";msg.textContent="パスコードが違うか、通信エラーです。"+e.message;}
 };
-async function reloadSubs(){ subscribers=await sbRpc("mm_list",{p:passcode})||[]; refreshAdmin();}
+async function reloadSubs(){ subscribers=await sbRpc("mm_list",{p:passcode})||[]; refreshAdmin(); loadRequests();}
 function activeEmails(){
 const list=subscribers.filter(s=>s.status==="active"&&(sendCampuses.size===0||sendCampuses.has(s.campus)||!s.campus)&&(sendWeekdays.size===0||(s.weekdays?[...sendWeekdays].some(w=>s.weekdays.includes(w)):($("s-wd-unknown")&&$("s-wd-unknown").checked))));
 return [...new Set(list.map(s=>s.email.toLowerCase()))];
@@ -421,7 +453,7 @@ renderList(); renderBatches();
 }
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
 document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===t));
-["send","list","import","poster"].forEach(k=>$("tab-"+k).classList.toggle("hidden",k!==t.dataset.tab));
+["send","list","import","requests","poster"].forEach(k=>$("tab-"+k).classList.toggle("hidden",k!==t.dataset.tab));
 if(t.dataset.tab==="poster"&&!$("poster-box").innerHTML){$("poster-box").innerHTML=posterHTML();drawQR($("poster-box").querySelector(".qrbox"));}
 });
 ["l-campus","i-campus"].forEach(id=>{CAMPUSES.forEach(c=>{const o=document.createElement("option");o.textContent=c;$(id).appendChild(o);});});
@@ -656,9 +688,50 @@ setTimeout(()=>location.reload,0); // ラベル復帰は再読込なしで下記
 $("s-copy-addr").onclick=e=>{navigator.clipboard.writeText(activeEmails().join(", ")).then(()=>e.target.textContent="コピーしました ✓");};
 $("s-copy-body").onclick=e=>{navigator.clipboard.writeText($("s-subject").value+"\n\n"+$("s-body").value).then(()=>e.target.textContent="コピーしました ✓");};
 
+
+/* ---------- 連絡フォーム ---------- */
+const REQ_TYPES={"休講":"休む日とクラスを書いてください。例：12月25日（木）SHINDY HOUSE を休みます","退会":"退会希望の月と理由があれば書いてください。例：1月末で退会希望です","コース変更":"今のコースと、変更したいコース・曜日を書いてください。例：月4回 → オールフリー、木曜クラス追加希望","その他":"連絡内容を書いてください"};
+let reqType="",reqCampus="";
+$("q-type").innerHTML=Object.keys(REQ_TYPES).map(t=>`<button type="button" class="chip" data-t="${t}">${t}</button>`).join("");
+$("q-type").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{reqType=b.dataset.t;$("q-type").querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===b));$("q-detail").placeholder=REQ_TYPES[reqType];});
+$("q-campus").innerHTML=CAMPUSES.map(c=>`<button type="button" class="chip" data-c="${c}">${c}</button>`).join("");
+$("q-campus").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{reqCampus=reqCampus===b.dataset.c?"":b.dataset.c;$("q-campus").querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x.dataset.c===reqCampus));});
+$("q-submit").onclick=async()=>{
+const msg=$("q-msg");msg.className="msg";
+const name=$("q-name").value.trim(),email=$("q-email").value.trim();
+if(!reqType){msg.className="msg err";msg.textContent="連絡の種類を選んでください。";return;}
+if(!name){msg.className="msg err";msg.textContent="お名前を入れてください。";return;}
+if(!validEmail(email)){msg.className="msg err";msg.textContent="メールアドレスを入れてください。";return;}
+$("q-submit").disabled=true;
+try{
+await sbRpc("jam_req_add",{p_type:reqType,p_name:name,p_member_no:$("q-member").value.trim(),p_campus:reqCampus,p_email:email,p_detail:$("q-detail").value.trim()});
+msg.className="msg ok";msg.textContent="送れました。内容を確認して、スタジオからご連絡します。";
+$("q-detail").value="";
+}catch(e){msg.className="msg err";msg.textContent="送信できませんでした。少し待って、もう一度お試しください。";}
+$("q-submit").disabled=false;
+};
+async function loadRequests(){
+try{
+const items=await sbRpc("jam_req_list",{p:passcode})||[];
+const news=items.filter(r=>r.status!=="done").length;
+$("req-badge").textContent=news?`（${news}）`:"";
+$("req-items").innerHTML=items.length?items.map(r=>`
+<div class="person ${r.status==="done"?"off":""}">
+<div class="p-head"><span class="p-name">${esc(r.student_name)}</span>${r.member_no?`<span class="p-no">No.${esc(r.member_no)}</span>`:""}<span class="p-status ${r.status==="done"?"stopped":""}">${esc(r.type)}${r.status==="done"?"・対応済み":""}</span></div>
+<div class="p-sub">${esc(r.campus||"校舎未選択")} ・ ${esc((r.created_at||"").slice(0,16).replace("T"," "))}</div>
+<dl class="p-grid">
+<dt>メール</dt><dd>${esc(r.email||"")}</dd>
+<dt>内容</dt><dd>${esc(r.detail||"（なし）")}</dd>
+</dl>
+${r.status!=="done"?`<div class="ops"><button class="resume" data-req="${r.id}">対応済みにする</button></div>`:""}
+</div>`).join(""):'<p class="note">まだ連絡はありません。</p>';
+$("req-items").querySelectorAll("button[data-req]").forEach(b=>b.onclick=async()=>{await sbRpc("jam_req_done",{p:passcode,target:b.dataset.req});loadRequests();});
+}catch(e){$("req-items").innerHTML='<p class="note">読み込めませんでした。</p>';}
+}
+
 /* ---------- 画面切替 ---------- */
 function show(view){
-["register","done","admin","poster"].forEach(v=>$("view-"+v).classList.toggle("hidden",v!==view));
+["register","done","admin","poster","request"].forEach(v=>$("view-"+v).classList.toggle("hidden",v!==view));
 if(view==="poster"&&!$("poster-box2").innerHTML){$("poster-box2").innerHTML=posterHTML();drawQR($("poster-box2").querySelector(".qrbox"));}
 window.scrollTo(0,0);
 }
@@ -666,6 +739,7 @@ function route(){
 const h=location.hash.replace("#","");
 if(h==="admin"){show("admin");const p=localStorage.getItem("mm-pass");if(p&&!passcode){$("a-pass").value=p;$("a-login").click();}}
 else if(h==="poster")show("poster");
+else if(h==="request")show("request");
 else show("register");
 }
 window.addEventListener("hashchange",route);route();
