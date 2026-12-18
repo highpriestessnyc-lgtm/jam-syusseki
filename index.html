@@ -58,6 +58,15 @@
   .badge.月4{background:#3a3a1f;color:#e6d67e;}
   .badge.月8{background:#1f2f4a;color:#8ec2ff;}
   .badge.休会{background:#4a1f1f;color:#ff9a9a;}
+  .badge.会員ビジター{background:#4a3a1f;color:#ffcf7e;}
+  .badge.リフレッシュ{background:#1f4a44;color:#7ee6d8;}
+  .badge.BABY{background:#4a1f3d;color:#ff9ad5;}
+  .badge.未設定{background:#3a3a3a;color:#c9c9c9;}
+  .bill-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .bill-table{min-width:980px;}
+  .bill-table td.num,.bill-table th.num{text-align:right;white-space:nowrap;}
+  .bill-extra{width:84px !important;text-align:right;padding:6px !important;}
+  .bill-total{font-size:22px;font-weight:800;color:var(--good);}
   .class-header{font-weight:700;font-size:15px;margin-bottom:2px;}
   .day-section-title{font-weight:700;font-size:13px;color:var(--accent2);margin:14px 4px 6px;}
   .class-sub{font-size:12px;color:var(--muted);margin-bottom:8px;}
@@ -149,7 +158,26 @@
 <main id="main"></main>
 
 <script>
-const PLANS = ['月4','月8','フリー','オールフリー','休会'];
+const PLANS = ['月4','月8','フリー','オールフリー',"KID'S",'会員ビジター','リフレッシュ','BABY','休会','未設定'];
+// 基本月謝（2026-12-18 料金表）。会員ビジターは基本0で、ビジター金額として最低1回分を引く。
+const PLAN_FEE = { '月4':5500, '月8':9900, 'フリー':14300, 'オールフリー':16500, "KID'S":4400,
+  '会員ビジター':0, 'リフレッシュ':2200, 'BABY':2200, '休会':0, '未設定':0 };
+const MEMBER_VISITOR_FEE = 1650;
+// 2026-12-18最新名簿の名簿順（校舎ごとの会員番号の並び）。引落一覧を紙の名簿順に出すため。
+const ROSTER_ORDER = {"本校": ["11-1", "46", "85", "85-①", "98", "209-1", "230", "231-1", "233", "271-1", "271-2", "277-2", "277-3", "277-1", "285", "287", "347", "349", "379", "380", "397", "398", "404", "412", "412-1", "416-1", "417", "417-1", "418", "418-1", "418-2", "441", "444", "450", "451", "453", "457", "466", "470", "470-1", "470-2", "471", "475", "481", "481-1", "485-1", "490", "492", "494", "495", "495-1", "495-2", "498", "502", "504-1", "512", "514", "514-1", "516", "521", "522", "524", "527", "527-1", "531", "531-1", "534", "534-1", "534-2", "537", "540", "541", "542", "544", "546", "548", "550", "552", "554", "555", "556", "557", "558", "558-1", "559", "560", "562", "563", "565", "566", "567", "568", "570", "571", "573", "574", "575", "578", "579", "580", "581", "582", "583", "584", "588", "589", "589-1", "590", "591", "592", "593", "594", "595", "596", "597", "598", "598-1", "599", "600", "601", "602", "K38", "I5", "I40", "S99-1", "S104-1", "S105", "S139", "0", "TY12-1", "TY17-3", "TY43", "TY48", "TY69", "TY88", "TY92", "TY93", "TY94", "TY122", "TY151", "Y17", "Y26-1", "Y36", "Y37", "Y48", "Y56", "Y58", "Y59", "Y88"], "川内校": ["S36-2", "S104", "S128-1", "S145-1", "S149", "S152", "S153", "S157", "S158", "S158-1", "S160", "S160-1", "S167", "S172", "S175", "S177", "S177-1", "S179", "S180", "S183", "S187", "S187-1", "S188", "S190", "S191", "S194", "S195", "S196", "S197", "S198", "S199", "S199-1", "S200", "S201", "S201-1", "S202", "S206", "S207", "S207-1", "S208", "S209", "S212", "S215", "S216", "S219", "S221", "S221-1", "S222", "S223", "S224", "S225", "S227", "S228", "S229", "S230", "S233", "S235", "S235-1", "S237", "S239", "S239-1", "S242", "S243", "S244", "S245", "S246", "S247", "S249", "S250", "S251", "S252", "S253", "S254", "S255", "S256", "S257", "S257-1", "S258", "S259", "0"], "吉野校": ["Y16", "Y26-3", "Y32", "Y33", "Y34", "Y36-1", "Y37-1", "Y37-2", "Y42", "Y42-1", "Y47", "Y48-1", "Y52", "Y53-1", "Y55", "Y57", "Y65", "Y65-1", "Y67", "Y70", "Y71", "Y72", "Y73", "Y74", "Y75", "Y76", "Y77", "Y78", "Y79", "Y82", "Y83", "Y83-1", "Y84", "Y85", "Y87", "Y90", "Y91", "Y92", "Y93", "Y94", "Y95", "Y96", "Y97", "Y98", "Y99", "Y100", "Y101", "Y102", "Y103", "Y104", "Y105", "Y106", "Y107", "Y107-1", "Y108", "Y109", "Y110", "Y112"], "谷山・中山校": ["TY34", "TY34-1", "TY42", "TY49", "TY62", "TY63", "TY64-1", "TY69-1", "TY72", "TY79", "TY79-1", "TY87", "TY96", "TY98", "TY98-1", "TY99", "TY100", "TY103", "TY104", "TY105-1", "TY106", "TY110", "TY110-1", "TY114", "TY116", "TY118", "TY119-1", "TY124", "TY124-1", "TY127", "TY128", "TY130", "TY133", "TY134", "TY134-1", "TY136", "TY138", "TY140", "TY141", "TY145", "TY148", "TY148-1", "TY149", "TY150", "TY153", "TY154", "TY155", "TY156", "TY158", "TY159", "TY160", "TY163", "TY164", "TY165", "TY167", "TY168", "TY168-1", "TY169", "TY170", "TY171", "TY172", "TY173", "TY174", "TY175", "TY176", "TY177", "TY177-1", "TY178", "TY179", "TY180", "TY181", "TY182"], "指宿校": ["I24", "I38", "I39", "I41", "I42"], "種子島校": ["T19-1", "T24", "T34", "T38-1", "T47-1", "T47-2", "T47-3", "T52", "T52-1", "T54", "T54-1", "T55", "T61", "T64", "T68", "T69", "T70", "T71", "T72", "T73", "T73-1", "T0"]};
+function rosterOrderIndex(schoolName, memberNo){
+  const list = ROSTER_ORDER[schoolName] || [];
+  const i = list.indexOf(String(memberNo));
+  return i>=0 ? i : 100000;
+}
+function planFeeOf(student, schoolName){
+  if(student.plan==="KID'S" && schoolName && schoolName.includes('種子島')) return 5500; // 種子島KID'Sは月4料金
+  return PLAN_FEE[student.plan] || 0;
+}
+// 谷山ストレッチ現金払いで引落対象外（2026-12-18決定）
+function isCashOnly(student){
+  return String(student.member_no)==='277-1' && String(student.name||'').includes('麻衣');
+}
 const DOW = ['日','月','火','水','木','金','土'];
 const PLAN_LIMIT = { '月4': 4, '月8': 8 }; // 月次上限(回数)
 
@@ -1118,11 +1146,15 @@ function normalizePlan(v){
   const t = String(v||'').trim().replace(/\s/g,'');
   if(PLANS.includes(t)) return t;
   if(/オール/.test(t)) return 'オールフリー';
+  if(/会員ビジター|ビジター/.test(t)) return '会員ビジター';
+  if(/kid/i.test(t)) return "KID'S";
+  if(/リフレッシュ/.test(t)) return 'リフレッシュ';
+  if(/baby|ベビー/i.test(t)) return 'BABY';
   if(/フリー|free/i.test(t)) return 'フリー';
   if(/月\s*8|8回/.test(t)) return '月8';
   if(/月\s*4|4回/.test(t)) return '月4';
   if(/休会/.test(t)) return '休会';
-  return 'フリー';
+  return '未設定';
 }
 function resolveSchoolIdByName(name){
   const t = String(name||'').trim();
@@ -1377,6 +1409,110 @@ async function deleteClass(id){
 }
 window.deleteClass = deleteClass;
 
+
+/* ---- 引落一覧の追加分（レンタル・振付料・その他）の保存 ----
+   DBに billing_extras テーブル（student_id, ym, rental, choreo, other）があればそちらを使い、
+   無ければこの端末の localStorage に保存して画面にその旨を表示する。 */
+function billingExtrasLocalKey(ym){ return 'jam_billing_extras_'+ym; }
+function getBillingExtrasLocal(ym){ try{ return JSON.parse(localStorage.getItem(billingExtrasLocalKey(ym))||'{}'); }catch(e){ return {}; } }
+async function loadBillingExtras(ym, studentIds){
+  try{
+    const { data, error } = await sb.from('billing_extras').select('*').eq('ym', ym)
+      .in('student_id', studentIds.length?studentIds:['00000000-0000-0000-0000-000000000000']);
+    if(error) throw error;
+    const map = {};
+    (data||[]).forEach(r=>{ map[r.student_id] = { rental:r.rental||0, choreo:r.choreo||0, other:r.other||0 }; });
+    return { map, source:'db' };
+  }catch(e){
+    return { map: getBillingExtrasLocal(ym), source:'local' };
+  }
+}
+async function setBillingExtra(input, studentId, key){
+  const d = window._lastBilling; if(!d) return;
+  const v = input.value==='' ? 0 : Math.max(0, parseInt(input.value,10)||0);
+  const row = d.rows.find(r=>r.st.id===studentId);
+  if(row){ row[key]=v; row.total = row.base+row.vFee+row.rental+row.choreo+row.other; }
+  recalcBilling();
+  if(d.extrasSource==='db' && row){
+    const { error } = await sb.from('billing_extras')
+      .upsert({ student_id:studentId, ym:d.ym, rental:row.rental, choreo:row.choreo, other:row.other },
+              { onConflict:'student_id,ym' });
+    if(error){ alert('保存エラー: '+error.message); return; }
+  }else{
+    const map = getBillingExtrasLocal(d.ym);
+    map[studentId] = map[studentId] || { rental:0, choreo:0, other:0 };
+    map[studentId][key] = v;
+    localStorage.setItem(billingExtrasLocalKey(d.ym), JSON.stringify(map));
+  }
+}
+window.setBillingExtra = setBillingExtra;
+function recalcBilling(){
+  let grand = 0;
+  document.querySelectorAll('[data-bill-row]').forEach(tr=>{
+    const base = parseInt(tr.dataset.base,10)||0;
+    const vfee = parseInt(tr.dataset.vfee,10)||0;
+    let ex = 0;
+    tr.querySelectorAll('.bill-extra').forEach(inp=>{ ex += inp.value==='' ? 0 : Math.max(0, parseInt(inp.value,10)||0); });
+    const total = base+vfee+ex;
+    grand += total;
+    const cell = tr.querySelector('.bill-row-total');
+    if(cell) cell.textContent = '¥'+total.toLocaleString();
+  });
+  const g = document.getElementById('billGrand');
+  if(g) g.textContent = '¥'+grand.toLocaleString();
+  if(window._lastBilling) window._lastBilling.grand = grand;
+}
+window.recalcBilling = recalcBilling;
+function exportBillingCsv(){
+  const d = window._lastBilling;
+  if(!d){ alert('先に月次集計を開いてください'); return; }
+  let csv = '名簿順,会員番号,氏名,コース,基本月謝,ビジター回数,ビジター金額,スタジオレンタル,振付料,その他,今月引落合計,備考\n';
+  let grand = 0;
+  d.rows.forEach(r=>{
+    grand += r.total;
+    csv += [r.no, r.st.member_no, r.st.name, r.st.plan, r.base, r.vCount, r.vFee, r.rental, r.choreo, r.other, r.total, r.note]
+      .map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',') + '\n';
+  });
+  csv += `合計,,,,,,,,,,${grand},\n`;
+  const blob = new Blob(['\uFEFF'+csv], { type:'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `引落一覧_${d.schoolName}_${d.ym}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+window.exportBillingCsv = exportBillingCsv;
+function printBilling(){
+  const d = window._lastBilling;
+  if(!d){ alert('先に月次集計を開いてください'); return; }
+  const grand = d.rows.reduce((a,r)=>a+r.total,0);
+  const rowsHtml = d.rows.map(r=>`<tr><td>${r.no}</td><td>${r.st.member_no}</td><td>${r.st.name}</td><td>${r.st.plan}</td>
+    <td class="r">¥${r.base.toLocaleString()}</td><td class="r">${r.vCount}回</td><td class="r">¥${r.vFee.toLocaleString()}</td>
+    <td class="r">${r.rental?'¥'+r.rental.toLocaleString():''}</td><td class="r">${r.choreo?'¥'+r.choreo.toLocaleString():''}</td>
+    <td class="r">${r.other?'¥'+r.other.toLocaleString():''}</td><td class="r"><b>¥${r.total.toLocaleString()}</b></td>
+    <td><small>${r.note}</small></td></tr>`).join('');
+  const w = window.open('', '_blank');
+  if(!w){ alert('ポップアップがブロックされました。許可してからもう一度押してください'); return; }
+  w.document.write(`<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>引落一覧 ${d.schoolName} ${d.ym}</title>
+  <style>body{font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:#111;margin:24px;}
+  h1{font-size:20px;} table{width:100%;border-collapse:collapse;margin-top:14px;font-size:12px;}
+  th,td{border-bottom:1px solid #ccc;padding:6px 4px;text-align:left;vertical-align:top;} .r{text-align:right;white-space:nowrap;}
+  .total{font-size:20px;font-weight:800;text-align:right;margin-top:16px;} small{color:#666;}
+  @media print{button{display:none;} @page{size:A4 landscape;}}</style></head><body>
+  <h1>引落一覧　${d.schoolName}　${d.ym}（名簿順・${d.rows.length}名）</h1>
+  <div>DANCE STUDIO JAM</div>
+  <table><thead><tr><th>名簿順</th><th>会員番号</th><th>氏名</th><th>コース</th><th class="r">基本月謝</th>
+  <th class="r">ビジター回数</th><th class="r">ビジター金額</th><th class="r">スタジオレンタル</th><th class="r">振付料</th>
+  <th class="r">その他</th><th class="r">今月引落合計</th><th>備考</th></tr></thead>
+  <tbody>${rowsHtml}</tbody></table>
+  <div class="total">引落合計　¥${grand.toLocaleString()}</div>
+  <p><button onclick="window.print()" style="padding:12px 20px;font-size:15px;">印刷 / PDF保存</button></p>
+  </body></html>`);
+  w.document.close();
+}
+window.printBilling = printBilling;
+
 /* ---------------- 月次集計 ---------------- */
 async function renderReport(main){
   const ym = todayStr().slice(0,7);
@@ -1411,7 +1547,7 @@ async function loadReport(){
   const vMap = {};
   visitorRows.forEach(r=>{
     const name = r.students ? r.students.name : (r.guest_name || '(名前なし)');
-    const key = name + '|' + r.visitor_type;
+    const key = (r.student_id || ('guest:'+name)) + '|' + r.visitor_type;
     if(!vMap[key]) vMap[key] = { name, type: r.visitor_type, count:0, fee:0, dates:[], classes:new Set() };
     vMap[key].count++; vMap[key].fee += VISITOR_FEE_MAP[r.visitor_type]||0;
     vMap[key].dates.push(r.attended_on);
@@ -1447,6 +1583,42 @@ async function loadReport(){
     byInstructor[name].items.push(x);
   });
   const instructors = Object.values(byInstructor).sort((a,b)=>b.sessions-a.sessions);
+
+
+  /* 4) 引落一覧: この校舎が所属の在籍者全員（0回会員ビジターも行を出す）。
+        ビジター回数は全校舎分を student_id で合算し、引落は所属校舎で1回だけ。 */
+  const { data: ownAll } = await sb.from('students').select('*').eq('school_id', currentSchoolId).eq('active', true);
+  const billStudents = (ownAll||[]).slice().sort((a,b)=>
+    rosterOrderIndex(schoolName,a.member_no)-rosterOrderIndex(schoolName,b.member_no) || compareMemberNo(a,b));
+  const billIds = billStudents.map(x=>x.id);
+  const { data: billAtt } = billIds.length ? await sb.from('attendance')
+    .select('student_id,visitor_type,status')
+    .in('student_id', billIds).eq('status','present').gte('attended_on', start).lte('attended_on', end)
+    : { data: [] };
+  const attByStudent = {};
+  (billAtt||[]).forEach(a=>{ (attByStudent[a.student_id] = attByStudent[a.student_id]||[]).push(a); });
+  const extrasInfo = await loadBillingExtras(ym, billIds);
+  const billRows = billStudents.map((st,i)=>{
+    const rowsAtt = attByStudent[st.id]||[];
+    const cash = isCashOnly(st);
+    let vCount, vFee;
+    if(st.plan==='会員ビジター'){
+      vCount = rowsAtt.length;                       // 来た回数（全校舎）
+      vFee = cash ? 0 : Math.max(1, vCount) * MEMBER_VISITOR_FEE; // 来なくても最低1回分
+    }else{
+      const vRows = rowsAtt.filter(a=>a.visitor_type);
+      vCount = vRows.length;
+      vFee = cash ? 0 : vRows.reduce((a,r)=>a+(VISITOR_FEE_MAP[r.visitor_type]||0),0);
+    }
+    const base = cash ? 0 : planFeeOf(st, schoolName);
+    const ex = extrasInfo.map[st.id] || { rental:0, choreo:0, other:0 };
+    const note = cash ? '現金払い・引落対象外（谷山ストレッチ）'
+      : (st.plan==='未設定' ? 'コース未設定・要確認' : (st.plan==='会員ビジター' && vCount===0 ? '0回でも最低1回分' : ''));
+    return { no:i+1, st, base, vCount, vFee, rental:ex.rental||0, choreo:ex.choreo||0, other:ex.other||0,
+             total: base+vFee+(ex.rental||0)+(ex.choreo||0)+(ex.other||0), note, cash };
+  });
+  window._lastBilling = { ym, schoolName, rows: billRows, extrasSource: extrasInfo.source };
+  const billGrand = billRows.reduce((a,r)=>a+r.total,0);
 
   const planTotals = {};
   students.forEach(s=>{ if(s.active) planTotals[s.plan] = (planTotals[s.plan]||0)+1; });
@@ -1485,6 +1657,35 @@ async function loadReport(){
       ${ins.items.map(x=>`<tr><td>${x.cls.name}<div class="dates-small">${DOW[x.cls.day_of_week]}曜 ${x.dates.map(d=>d.slice(5).replace('-','/')).join('・')||'記録なし'}${x.missing.length?`<br><span style="color:var(--warn);">記録なし: ${x.missing.map(d=>d.slice(5).replace('-','/')).join('・')}</span>`:''}</div></td>
         <td class="big-num">${x.sessions}回</td><td>${x.scheduled}回</td><td>${x.presentCount}人</td></tr>`).join('')}
       </tbody></table>`).join('') : '<div class="empty">クラスがありません</div>'}
+
+
+    <div class="rep-sec">④ 引落一覧 ${ym}（${schoolName}・名簿順）</div>
+    <div class="rep-note">基本月謝＋ビジター金額（会員ビジターは来なくても最低1回分¥1,650、回数は全校舎分を合算）＋スタジオレンタル・振付料・その他（月末に入力。年会費などもその他へ）。
+    ${extrasInfo.source==='db' ? '追加分はDBに保存され、どの端末でも同じ数字になります。' : '⚠ 追加分の保存先（DBテーブル billing_extras）が無いため、この端末のブラウザ内に保存しています。別の端末では数字が引き継がれません。'}</div>
+    <div class="attend-progress">
+      <span>対象 <b>${billRows.length}</b> 人</span>
+      <span>今月引落合計 <b class="bill-total" id="billGrand">¥${billGrand.toLocaleString()}</b></span>
+    </div>
+    <div class="toolbar">
+      <button class="primary" onclick="exportBillingCsv()">引落一覧CSV</button>
+      <button class="ghost" onclick="printBilling()">引落一覧を印刷 / PDF保存</button>
+    </div>
+    <div class="bill-wrap"><table class="bill-table"><thead><tr>
+      <th>名簿順</th><th>会員番号</th><th>氏名</th><th>コース</th><th class="num">基本月謝</th>
+      <th class="num">ビジター回数</th><th class="num">ビジター金額</th><th class="num">スタジオレンタル</th>
+      <th class="num">振付料</th><th class="num">その他</th><th class="num">今月引落合計</th><th>備考</th>
+    </tr></thead><tbody>
+    ${billRows.map(r=>`<tr data-bill-row data-base="${r.base}" data-vfee="${r.vFee}">
+      <td>${r.no}</td><td>${r.st.member_no}</td><td><b>${r.st.name}</b></td>
+      <td><span class="badge ${r.st.plan}">${r.st.plan}</span></td>
+      <td class="num">¥${r.base.toLocaleString()}</td>
+      <td class="num">${r.vCount}回</td><td class="num">¥${r.vFee.toLocaleString()}</td>
+      <td class="num"><input type="number" class="bill-extra" inputmode="numeric" placeholder="0" value="${r.rental||''}" onchange="setBillingExtra(this,'${r.st.id}','rental')" oninput="recalcBilling()"></td>
+      <td class="num"><input type="number" class="bill-extra" inputmode="numeric" placeholder="0" value="${r.choreo||''}" onchange="setBillingExtra(this,'${r.st.id}','choreo')" oninput="recalcBilling()"></td>
+      <td class="num"><input type="number" class="bill-extra" inputmode="numeric" placeholder="0" value="${r.other||''}" onchange="setBillingExtra(this,'${r.st.id}','other')" oninput="recalcBilling()"></td>
+      <td class="num bill-row-total" style="font-weight:800;">¥${r.total.toLocaleString()}</td>
+      <td class="dates-small">${r.note}</td></tr>`).join('')}
+    </tbody></table></div>
 
     <div class="rep-sec">参考：プラン別人数</div>
     <div class="row" style="flex-wrap:wrap;gap:8px;">
