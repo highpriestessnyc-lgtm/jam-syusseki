@@ -116,6 +116,11 @@
   .walkin-chip small{color:var(--muted);font-weight:600;}
   .walkin-chip.done{background:var(--good);border-color:var(--good);color:#052b16;}
   .walkin-chip.done small{color:#14532d;}
+  .walkin-chip.selected{background:var(--accent,#2563eb);border-color:var(--accent,#2563eb);color:#fff;}
+  .walkin-chip.selected small{color:#dbeafe;}
+  .walkin-confirm{position:sticky;bottom:8px;display:flex;gap:8px;align-items:center;margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 6px 20px rgba(0,0,0,.18);}
+  .walkin-confirm .primary{flex:1;min-height:52px;font-size:16px;font-weight:800;}
+  .student-row.just-added{outline:2px solid var(--good);outline-offset:-2px;}
   .class-search{margin:2px 0 4px;}
   .rep-sec{font-weight:800;font-size:16px;margin:18px 0 8px;}
   .rep-sec:first-child{margin-top:0;}
@@ -411,7 +416,8 @@ async function buildClassCard(cls, date, showSchoolName){
 
   const displayed = eligible.filter(s => hasRoster ? (rosterIds.has(s.id) || checkedIds.has(s.id)) : checkedIds.has(s.id))
     .slice().sort((a,b)=>{
-      const rank = st => statusMap[st.id] ? (statusMap[st.id]==='present' ? 1 : 2) : 0;
+      let justAdded=[]; try{ justAdded=JSON.parse(sessionStorage.getItem('jam_just_added_'+cls.id+'_'+date)||'[]'); }catch(e){}
+      const rank = st => justAdded.includes(st.id) ? -1 : (statusMap[st.id] ? (statusMap[st.id]==='present' ? 1 : 2) : 0);
       return rank(a)-rank(b) || compareMemberNo(a,b);
     });
   const notDisplayed = eligible.filter(s => !displayed.includes(s));
@@ -440,7 +446,7 @@ async function buildClassCard(cls, date, showSchoolName){
     else if(overLimit) presentClass += ' limit';
     if(status === 'absent') absentClass += ' done-absent';
     return `
-      <div class="student-row" data-student-id="${st.id}" data-status="${status||''}" data-name="${st.name} ${st.member_no}">
+      <div class="student-row${(()=>{try{return JSON.parse(sessionStorage.getItem('jam_just_added_'+cls.id+'_'+date)||'[]').includes(st.id)?' just-added':''}catch(e){return ''}})()}" data-student-id="${st.id}" data-status="${status||''}" data-name="${st.name} ${st.member_no}">
         <div class="who">
           <div class="sname">${st.name}<span class="badge ${st.plan}">${st.plan}</span></div>
           <div class="smeta">${st.member_no} ・ 今月 <span class="count-num">${monthCount}</span>${limit ? '/'+limit : ''}回</div>
@@ -533,10 +539,15 @@ async function buildClassCard(cls, date, showSchoolName){
       <button class="link-btn" onclick="toggleWalkinPanel('${walkInId}')">＋ 名簿から追加</button>
       <div id="${walkInId}" style="display:none;margin-top:8px;">
         <input type="text" placeholder="名前で検索" oninput="filterWalkin('${walkInId}',this.value)" style="margin-bottom:8px;">
-        <div class="muted small" style="margin-bottom:8px;">名前を1回タップするだけで出席になります</div>
+        <div class="muted small" style="margin-bottom:8px;">名前をタップして複数選んでから、下の「決定して追加」を押してください。すでに登録されている人はスキップします。</div>
         <div id="${walkInId}_list" class="walkin-chips">
         ${notDisplayed.length ? notDisplayed.map(st=>`
-          <button type="button" class="walkin-chip walkin-item" data-name="${st.name} ${st.member_no}" onclick="addWalkinOne(this,'${st.id}','${cls.id}','${date}')">${st.name} <small>${st.member_no}・${studentSchoolTag(st)}・${st.plan}</small></button>`).join('') : '<div class="muted small">名簿に該当者がいません</div>'}
+          <button type="button" class="walkin-chip walkin-item" data-name="${st.name} ${st.member_no}" data-student-id="${st.id}" onclick="toggleWalkinSelect(this,'${walkInId}')">${st.name} <small>${st.member_no}・${studentSchoolTag(st)}・${st.plan}</small></button>`).join('') : '<div class="muted small">名簿に該当者がいません</div>'}
+        </div>
+        <div class="walkin-confirm">
+          <span id="${walkInId}_count" class="muted small">0人選択中</span>
+          <button type="button" class="ghost small" onclick="clearWalkinSelect('${walkInId}')">クリア</button>
+          <button type="button" class="primary" onclick="confirmWalkinSelect(this,'${walkInId}','${cls.id}','${date}')">決定して追加</button>
         </div>
       </div>
     </div>
@@ -586,28 +597,49 @@ function refreshAttendProgress(card){
 }
 window.refreshAttendProgress = refreshAttendProgress;
 
-/* 受付: 名簿から1タップで出席(画面遷移・再読込なし) */
-async function addWalkinOne(btn, studentId, classId, date){
-  if(btn.classList.contains('done')) return;
-  btn.classList.add('done');
-  btn.disabled = true;
-  const original = btn.innerHTML;
-  btn.innerHTML = '✓ ' + original;
+/* 受付: 名簿から複数選択して決定で追加(重複はスキップ、追加分は一番上に表示) */
+function updateWalkinCount(panelId){
+  const panel=document.getElementById(panelId); if(!panel) return;
+  const n=panel.querySelectorAll('.walkin-chip.selected').length;
+  const el=document.getElementById(panelId+'_count'); if(el) el.textContent=n+'人選択中';
+}
+window.updateWalkinCount=updateWalkinCount;
+function toggleWalkinSelect(btn,panelId){
+  btn.classList.toggle('selected');
+  updateWalkinCount(panelId);
+}
+window.toggleWalkinSelect=toggleWalkinSelect;
+function clearWalkinSelect(panelId){
+  const panel=document.getElementById(panelId); if(!panel) return;
+  panel.querySelectorAll('.walkin-chip.selected').forEach(b=>b.classList.remove('selected'));
+  updateWalkinCount(panelId);
+}
+window.clearWalkinSelect=clearWalkinSelect;
+async function confirmWalkinSelect(btn,panelId,classId,date){
+  const panel=document.getElementById(panelId);
+  const selected=[...panel.querySelectorAll('.walkin-chip.selected')];
+  if(!selected.length){ alert('追加する人を選んでください'); return; }
+  btn.disabled=true; btn.textContent='追加中…';
+  let added=0, skipped=0; const addedIds=[];
   try{
-    const { data: existing } = await sb.from('attendance').select('id')
-      .eq('student_id', studentId).eq('class_id', classId).eq('attended_on', date).maybeSingle();
-    if(existing){
-      await sb.from('attendance').update({ status:'present' }).eq('id', existing.id);
-    } else {
+    for(const chip of selected){
+      const studentId=chip.dataset.studentId;
+      const { data: existing } = await sb.from('attendance').select('id')
+        .eq('student_id', studentId).eq('class_id', classId).eq('attended_on', date).maybeSingle();
+      if(existing){ skipped++; continue; }
       const { error } = await sb.from('attendance').insert({ student_id: studentId, class_id: classId, attended_on: date, status: 'present' });
-      if(error) throw error;
+      if(error){ skipped++; continue; }
+      added++; addedIds.push(studentId);
     }
-  } catch(e){
-    btn.classList.remove('done'); btn.disabled=false; btn.innerHTML=original;
+    try{ sessionStorage.setItem('jam_just_added_'+classId+'_'+date, JSON.stringify(addedIds)); }catch(e){}
+    await render();
+    alert(added+'人を出席に追加しました'+(skipped?'（'+skipped+'人はすでに登録済みでスキップ）':''));
+  }catch(e){
+    btn.disabled=false; btn.textContent='決定して追加';
     alert('保存エラー: '+e.message);
   }
 }
-window.addWalkinOne = addWalkinOne;
+window.confirmWalkinSelect=confirmWalkinSelect;
 
 /* 受付: 未登録をまとめて出席(確認あり) */
 async function markAllPresent(btn, classId, date, studentIds){
