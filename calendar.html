@@ -84,6 +84,10 @@ input,select,textarea{width:100%;background:#0f0f0f;border:1px solid var(--line)
 <button class="navbtn" id="q-5th" type="button" style="background:#4cc9f0;color:#000;border:none;font-weight:900;padding:16px 4px">5週目休</button>
 <button class="navbtn" id="q-rental" type="button" style="background:#b388ff;color:#000;border:none;font-weight:900;padding:16px 4px">レンタル</button>
 </div>
+<div class="row" style="margin-top:8px">
+<button class="navbtn" id="q-event" type="button" style="background:#2ee66b;color:#000;border:none;font-weight:900;padding:16px 4px">イベント</button>
+<button class="navbtn" id="q-makeup" type="button" style="background:#4cc9f0;color:#000;border:none;font-weight:900;padding:16px 4px">振替</button>
+</div>
 <div class="row"><div><label>日付</label><input id="f-date" type="date"></div>
 <div><label>終了日（期間の場合）</label><input id="f-end" type="date"></div></div>
 <div class="row" style="margin-top:8px"><button class="navbtn" id="allday" type="button">終日</button></div>
@@ -267,6 +271,8 @@ $("q-closed").onclick=()=>quick("closed","");
 $("q-sub").onclick=()=>quick("substitute","");
 $("q-5th").onclick=()=>quick("closed","5週目のためお休み");
 $("q-rental").onclick=()=>quick("rental","");
+$("q-event").onclick=()=>{quick("event","");setAllDay(true);};
+$("q-makeup").onclick=()=>quick("makeup","");
 let editingId=null;
 function setDur(min){durMin=min;document.querySelectorAll(".dur").forEach(x=>x.classList.toggle("on",Number(x.dataset.min)===min));}
 function openEdit(e){
