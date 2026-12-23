@@ -86,6 +86,9 @@ input,select,textarea{width:100%;background:#0f0f0f;border:1px solid var(--line)
 </div>
 <div class="row"><div><label>日付</label><input id="f-date" type="date"></div>
 <div><label>終了日（期間の場合）</label><input id="f-end" type="date"></div></div>
+<div class="row"><div><label>開始時刻（任意）</label><input id="f-start" type="time"></div>
+<div><label>終了時刻（開始から自動）</label><input id="f-endtime" type="time"></div></div>
+<div class="row" style="margin-top:8px"><button class="navbtn dur on" data-min="60" type="button">長さ 1時間</button><button class="navbtn dur" data-min="75" type="button">長さ 1時間15分</button></div>
 <div class="row"><div><label>種類</label><select id="f-type">
 <option value="closed">休講・休校</option><option value="substitute">代講</option>
 <option value="makeup">振替・時間変更</option><option value="event">イベント</option><option value="rental">レンタル</option><option value="other">その他</option>
@@ -124,6 +127,7 @@ events=res.ok?await res.json():[];
 }catch(e){events=[];}
 render();
 }
+const timeLabel=e=>e.start_time?e.start_time.slice(0,5)+(e.end_time?"〜"+e.end_time.slice(0,5):"")+" ":"";
 function evOn(dateStr){
 return events.filter(e=>{
 const end=e.end_date||e.event_date;
@@ -144,7 +148,7 @@ const dt=new Date(start);dt.setDate(start.getDate()+w*7+d);
 const ds=fmtD(dt);
 const list=evOn(ds);
 html+=`<td class="${dt.getMonth()!==m?"out":""} ${ds===today?"today":""}"><span class="dnum">${dt.getDate()}</span>`+
-list.map(e=>`<span class="ev t-${e.type}">${esc(e.campus==="全校"?"全校":e.campus.replace("校",""))} ${esc(e.title)}</span>`).join("")+"</td>";
+list.map(e=>`<span class="ev t-${e.type}">${timeLabel(e)}${esc(e.campus==="全校"?"全校":e.campus.replace("校",""))} ${esc(e.title)}</span>`).join("")+"</td>";
 }
 html+="</tr>";
 if(new Date(start.getFullYear(),start.getMonth(),start.getDate()+(w+1)*7).getMonth()!==m&&w>=4)break;
@@ -154,7 +158,7 @@ const ml=events.filter(e=>{const d=new Date(e.event_date+"T00:00:00");return d.g
 $("month-list").innerHTML=ml.length?ml.map(e=>{
 const d=new Date(e.event_date+"T00:00:00");
 const label=`${d.getMonth()+1}/${d.getDate()}(${"日月火水木金土"[d.getDay()]})`+(e.end_date&&e.end_date!==e.event_date?`〜${e.end_date.slice(5).replace("-","/")}`:"");
-return `<div class="item">${isAdmin?`<button data-del="${e.id}">削除</button>`:""}<b>${label}</b> ${esc(e.campus)} ${esc(e.title)}${e.note?`<small>${esc(e.note)}</small>`:""}</div>`;
+return `<div class="item">${isAdmin?`<button data-del="${e.id}">削除</button>`:""}<b>${label}</b> ${timeLabel(e)}${esc(e.campus)} ${esc(e.title)}${e.note?`<small>${esc(e.note)}</small>`:""}</div>`;
 }).join(""):'<p style="color:var(--mut);font-size:14px">この月の予定はまだ入っていません。</p>';
 $("month-list").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
 if(!confirm("この予定を削除しますか？"))return;
@@ -193,6 +197,11 @@ $("f-type").value=type;
 if(title)$("f-title").value=title;
 $("f-title").focus();
 }
+let endTouched=false,durMin=60;
+function applyDur(){const v=$("f-start").value;if(!v)return;const[h,m]=v.split(":").map(Number);const t=(h*60+m+durMin)%1440;$("f-endtime").value=String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");}
+document.querySelectorAll(".dur").forEach(b=>b.onclick=()=>{durMin=Number(b.dataset.min);endTouched=false;document.querySelectorAll(".dur").forEach(x=>x.classList.toggle("on",x===b));applyDur();});
+$("f-endtime").oninput=()=>{endTouched=true;};
+$("f-start").onchange=()=>{if(!endTouched)applyDur();};
 $("q-closed").onclick=()=>quick("closed","");
 $("q-sub").onclick=()=>quick("substitute","");
 $("q-5th").onclick=()=>quick("closed","5週目のためお休み");
@@ -204,9 +213,9 @@ if(!$("f-date").value||!title){m.className="msg err";m.textContent="日付と内
 try{
 await JamAuth.rpc("jam_admin_cal_add",{ev:{
 event_date:$("f-date").value,end_date:$("f-end").value||null,
-type:$("f-type").value,campus:$("f-campus").value,title,note:$("f-note").value.trim()||null}});
+type:$("f-type").value,campus:$("f-campus").value,title,note:$("f-note").value.trim()||null,start_time:$("f-start").value||null,end_time:$("f-endtime").value||null}});
 m.className="msg ok";m.textContent="カレンダーに入れました。";
-$("f-title").value="";$("f-note").value="";$("f-end").value="";
+$("f-title").value="";$("f-note").value="";$("f-end").value="";$("f-start").value="";$("f-endtime").value="";endTouched=false;
 const d=new Date($("f-date").value+"T00:00:00");cur=new Date(d.getFullYear(),d.getMonth(),1);load();
 }catch(e){m.className="msg err";m.textContent="入れられませんでした。"+e.message;}
 };

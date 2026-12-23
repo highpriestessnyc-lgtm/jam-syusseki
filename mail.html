@@ -710,7 +710,7 @@ $("s-events").value=evs.map(e=>{
 const d=new Date(e.event_date+"T00:00:00");
 let line=(d.getMonth()+1)+"/"+d.getDate();
 if(e.end_date&&e.end_date!==e.event_date){const e2=new Date(e.end_date+"T00:00:00");line+="〜"+(e2.getMonth()+1)+"/"+e2.getDate();}
-return line+" "+(names[e.type]||"")+" "+e.campus+" "+e.title+(e.note?"（"+e.note+"）":"");
+return line+" "+(e.start_time?e.start_time.slice(0,5)+(e.end_time?"〜"+e.end_time.slice(0,5):"")+" ":"")+(names[e.type]||"")+" "+e.campus+" "+e.title+(e.note?"（"+e.note+"）":"");
 }).join("\n");
 $("s-generate").click();
 }catch(e){const msg=$("s-msg");msg.className="msg err";msg.textContent="読み込めませんでした。"+e.message;}
