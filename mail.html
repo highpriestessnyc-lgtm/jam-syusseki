@@ -285,6 +285,7 @@ textarea{min-height:110px;resize:vertical}
 <button class="tab" data-tab="list">登録者</button>
 <button class="tab" data-tab="import">取り込み</button>
 <button class="tab" data-tab="requests">連絡<span id="req-badge"></span></button>
+<button class="tab" data-tab="history">送信履歴</button>
 <button class="tab" data-tab="poster">QRポスター</button>
 </div>
 
@@ -377,6 +378,11 @@ textarea{min-height:110px;resize:vertical}
 </div>
 <div id="req-items"><p class="note">読み込み中…</p></div>
 </div>
+<div class="card hidden" id="tab-history">
+<div id="h-items"><p class="note">読み込み中…</p></div>
+<p class="note">送信ボタンを押した時点で記録されます（メールアプリで実際に送信したかまでは確認できません）。同じ件名・本文の連続送信は1件にまとまります。</p>
+</div>
+
 <div id="tab-poster" class="hidden">
 <div class="card noprint"><label>校舎ごとのQRにする（任意）</label><div class="chips" id="poster-campus"></div></div>
 <div class="poster" id="poster-box"></div>
@@ -524,7 +530,7 @@ async function openAdmin(){
 subscribers=await JamAuth.rpc("jam_admin_list")||[];
 $("admin-login").classList.add("hidden");
 $("admin-main").classList.remove("hidden");
-refreshAdmin(); loadRequests();
+refreshAdmin(); loadRequests(); loadHistory();
 }
 $("a-login").onclick=async()=>{
 const msg=$("a-login-msg");msg.className="msg";
@@ -549,7 +555,7 @@ renderList(); renderBatches();
 }
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
 document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===t));
-["send","list","import","requests","poster"].forEach(k=>$("tab-"+k).classList.toggle("hidden",k!==t.dataset.tab));
+["send","list","import","requests","history","poster"].forEach(k=>$("tab-"+k).classList.toggle("hidden",k!==t.dataset.tab));
 if(t.dataset.tab==="poster"&&!$("poster-box").innerHTML){$("poster-box").innerHTML=posterHTML();drawQR($("poster-box").querySelector(".qrbox"));}
 });
 ["l-campus","i-campus"].forEach(id=>{CAMPUSES.forEach(c=>{const o=document.createElement("option");o.textContent=c;$(id).appendChild(o);});});
@@ -747,6 +753,24 @@ $("s-subject").value=subject;$("s-body").value=body;
 renderBatches();
 };
 
+/* 送信履歴 */
+async function logSend(kind,count){
+try{await JamAuth.rpc("jam_admin_log_send",{p_kind:kind,p_subject:$("s-subject").value,p_body:$("s-body").value,p_campuses:sendCampuses.size?[...sendCampuses].join("・"):"全校",p_weekdays:sendWeekdays.size?[...sendWeekdays].map(w=>w+"曜").join("・"):"全曜日",p_count:count});}catch(e){}
+}
+async function loadHistory(){
+const box=$("h-items");
+try{
+const items=await JamAuth.rpc("jam_admin_send_history")||[];
+if(!items.length){box.innerHTML='<p class="note">まだ送信履歴はありません。</p>';return;}
+box.innerHTML=items.map(r=>{
+const d=new Date(r.created_at);
+const when=`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+return `<div class="person"><div class="p-head"><b>${esc(r.subject||"(件名なし)")}</b>${r.kind==="test"?'<span class="badge">テスト</span>':""}</div><div class="p-sub">${when}・${esc(r.campuses||"")}・${esc(r.weekdays||"")}・${r.recipient_count??""}件${r.sender_email?"・"+esc(r.sender_email):""}</div><div class="p-detail"><pre style="white-space:pre-wrap;font:inherit;margin:8px 0 0">${esc(r.body||"")}</pre></div></div>`;
+}).join("");
+box.querySelectorAll(".person").forEach(el=>el.onclick=()=>el.classList.toggle("open"));
+}catch(e){box.innerHTML='<p class="note">履歴を読み込めませんでした。</p>';}
+}
+
 /* 送信 */
 function renderBatches(){
 const emails=activeEmails();
@@ -759,6 +783,7 @@ const batch=emails.slice(i,i+50);
 const b=document.createElement("button");b.className="bigbtn";b.type="button";
 b.textContent=`📩 送信する（${i+1}〜${i+batch.length}件目）`;
 b.onclick=()=>{
+logSend("campaign",emails.length);
 const subject=encodeURIComponent($("s-subject").value);
 const body=encodeURIComponent($("s-body").value);
 location.href=`mailto:?bcc=${encodeURIComponent(batch.join(","))}&subject=${subject}&body=${body}`;
@@ -770,6 +795,7 @@ $("s-test-send").onclick=()=>{
 const to=$("s-test-addr").value.trim();
 const msg=$("s-msg");
 if(!validEmail(to)){msg.className="msg err";msg.textContent="テスト先のアドレスを入れてください。";return;}
+logSend("test",1);
 const subject=encodeURIComponent("【テスト】"+$("s-subject").value);
 const body=encodeURIComponent($("s-body").value);
 location.href="mailto:"+encodeURIComponent(to)+"?subject="+subject+"&body="+body;
