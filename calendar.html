@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>STREET DANCE STUDIO JAM カレンダー</title>
 <meta name="description" content="休講・代講・振替・イベントの予定カレンダー">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="jam-icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JAMカレンダー">
+<meta name="theme-color" content="#0a0a0a">
 <style>
 :root{--bg:#0a0a0a;--card:#161616;--line:#2c2c2c;--txt:#f5f5f5;--mut:#a8a8a8;--acc:#ffd400}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -52,6 +57,7 @@ input,select,textarea{width:100%;background:#0f0f0f;border:1px solid var(--line)
 <p class="sub">休講・代講・振替・イベントの予定です</p>
 </div>
 
+<div style="text-align:right"><button class="navbtn" id="theme" type="button">🎨 色を変える</button></div>
 <div class="monthbar">
 <button class="navbtn" id="prev">‹ 前月</button><b id="mtitle"></b><button class="navbtn" id="next">翌月 ›</button>
 </div>
@@ -66,6 +72,11 @@ input,select,textarea{width:100%;background:#0f0f0f;border:1px solid var(--line)
 </div>
 <div class="card"><b>この月の予定</b><div id="month-list" style="margin-top:8px"></div></div>
 
+<div class="card"><b>📱 携帯のホーム画面に保存する方法</b>
+<p style="font-size:14px;color:var(--mut);margin:8px 0 0">
+<b>iPhone（Safari）</b>：下の共有ボタン（□に↑）→「ホーム画面に追加」→「追加」<br>
+<b>Android（Chrome）</b>：右上の「︙」→「ホーム画面に追加」または「アプリをインストール」<br>
+保存するとJAMのアイコンからアプリみたいに開けます。</p></div>
 <section id="admin" class="hidden">
 <div class="card" id="login-box">
 <label>管理者メールアドレス</label>
@@ -82,11 +93,11 @@ input,select,textarea{width:100%;background:#0f0f0f;border:1px solid var(--line)
 <button class="navbtn" id="q-closed" type="button" style="background:#ff3b6b;color:#fff;border:none;font-weight:900;padding:16px 4px">休講</button>
 <button class="navbtn" id="q-sub" type="button" style="background:#ffd400;color:#000;border:none;font-weight:900;padding:16px 4px">代行</button>
 <button class="navbtn" id="q-5th" type="button" style="background:#4cc9f0;color:#000;border:none;font-weight:900;padding:16px 4px">5週目休</button>
-<button class="navbtn" id="q-rental" type="button" style="background:#b388ff;color:#000;border:none;font-weight:900;padding:16px 4px">レンタル</button>
+<button class="navbtn" id="q-makeup" type="button" style="background:#4cc9f0;color:#000;border:none;font-weight:900;padding:16px 4px">振替</button>
 </div>
 <div class="row" style="margin-top:8px">
 <button class="navbtn" id="q-event" type="button" style="background:#2ee66b;color:#000;border:none;font-weight:900;padding:16px 4px">イベント</button>
-<button class="navbtn" id="q-makeup" type="button" style="background:#4cc9f0;color:#000;border:none;font-weight:900;padding:16px 4px">振替</button>
+<button class="navbtn" id="q-rental" type="button" style="background:#b388ff;color:#000;border:none;font-weight:900;padding:16px 4px">レンタル</button>
 </div>
 <div class="row"><div><label>日付</label><input id="f-date" type="date"></div>
 <div><label>終了日（期間の場合）</label><input id="f-end" type="date"></div></div>
@@ -315,6 +326,17 @@ closeEdit();
 const d=new Date($("f-date").value+"T00:00:00");cur=new Date(d.getFullYear(),d.getMonth(),1);load();
 }catch(e){m.className="msg err";m.textContent="入れられませんでした。"+e.message;}
 };
+const THEMES=[
+{name:"ブラック×イエロー",vars:{"--bg":"#0a0a0a","--card":"#161616","--line":"#2c2c2c","--txt":"#f5f5f5","--mut":"#a8a8a8","--acc":"#ffd400"}},
+{name:"ホワイト×ブラック",vars:{"--bg":"#f7f5ef","--card":"#ffffff","--line":"#ddd6c4","--txt":"#161616","--mut":"#6b6b6b","--acc":"#ff3b6b"}},
+{name:"ネイビー×シアン",vars:{"--bg":"#071426","--card":"#0d2138","--line":"#1d3a5f","--txt":"#eaf6ff","--mut":"#9db8d2","--acc":"#4cc9f0"}},
+{name:"パープル×ピンク",vars:{"--bg":"#170a24","--card":"#241038","--line":"#3d1d5e","--txt":"#f7efff","--mut":"#c4a8e0","--acc":"#ff5da2"}},
+{name:"グリーン×ライム",vars:{"--bg":"#0a1a10","--card":"#12291a","--line":"#1f4530","--txt":"#eafff1","--mut":"#a8d2b8","--acc":"#2ee66b"}}
+];
+let themeIdx=Number(localStorage.getItem("jam-cal-theme")||0)%THEMES.length;
+function applyTheme(){const t=THEMES[themeIdx];Object.entries(t.vars).forEach(([k,v])=>document.documentElement.style.setProperty(k,v));$("theme").textContent="🎨 "+t.name;localStorage.setItem("jam-cal-theme",themeIdx);}
+$("theme").onclick=()=>{themeIdx=(themeIdx+1)%THEMES.length;applyTheme();};
+applyTheme();
 load();
 </script>
 </body>
