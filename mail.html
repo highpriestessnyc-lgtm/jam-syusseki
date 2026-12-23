@@ -166,10 +166,33 @@ textarea{min-height:110px;resize:vertical}
 <label id="q-detail-label">内容</label>
 <textarea id="q-detail" placeholder=""></textarea>
 <div class="msg" id="q-msg"></div>
-<button class="bigbtn" id="q-submit" type="button">スタジオへ送る</button>
+<button class="bigbtn" id="q-submit" type="button">申請を送る</button>
 <button class="subbtn" type="button" onclick="location.hash='rules'">スタジオ規約・注意事項</button>
 <button class="subbtn" type="button" onclick="location.hash=''">登録フォームに戻る</button>
 </div>
+</section>
+
+<!-- ===== 手続き(QRから) ===== -->
+<section id="view-proc" class="hidden">
+<div class="hero">
+<div class="logo">STREET DANCE STUDIO JAM</div>
+<h1 style="font-size:28px" id="p-title">お手続き</h1>
+<p class="sub" id="p-info">読み込み中…</p>
+</div>
+<div class="card hidden" id="p-form">
+<label>開始する月 <span class="req">必須</span></label>
+<select id="p-month"></select>
+<div id="p-course" class="hidden">
+<label>今のコース</label>
+<select id="p-from"></select>
+<label>変更後のコース <span class="req">必須</span></label>
+<select id="p-to"></select>
+</div>
+<label>連絡事項（任意）</label>
+<textarea id="p-note" placeholder="例：4月から再開予定です／木曜クラスを希望します"></textarea>
+<button class="bigbtn" id="p-submit" type="button">この内容で確定する</button>
+</div>
+<div class="msg" id="p-msg"></div>
 </section>
 
 <!-- ===== 規約 ===== -->
@@ -344,6 +367,14 @@ textarea{min-height:110px;resize:vertical}
 <!-- ポスター -->
 <div class="card hidden" id="tab-requests">
 <label>生徒さんからの連絡（休会・退会・コース変更）</label>
+<div class="hidden" id="qr-box" style="border:2px solid var(--acc);border-radius:14px;padding:14px;margin-bottom:12px;text-align:center">
+<b id="qr-name"></b>
+<div id="qr-img" style="display:flex;justify-content:center;margin:12px 0"></div>
+<p class="note">7日間有効・1回だけ使えます。メールにQR画像を付ける場合は「画像を保存」して添付してください。</p>
+<button class="bigbtn" id="qr-mail" type="button">📩 手続きリンクをメールで送る</button>
+<button class="subbtn" id="qr-save" type="button">QR画像を保存</button>
+<button class="subbtn" id="qr-close" type="button">閉じる</button>
+</div>
 <div id="req-items"><p class="note">読み込み中…</p></div>
 </div>
 <div id="tab-poster" class="hidden">
@@ -777,7 +808,7 @@ const detail=(reqType==="コース変更"?`コース変更：${courseFrom||"（�
 $("q-submit").disabled=true;
 try{
 await sbRpc("jam_req_add",{p_type:reqType,p_name:name,p_member_no:$("q-member").value.trim(),p_campus:reqCampus,p_email:email,p_detail:detail});
-msg.className="msg ok";msg.textContent="送れました。内容を確認して、スタジオからご連絡します。";
+msg.className="msg ok";msg.textContent=(reqType==="休会"||reqType==="コース変更")?"申請を受け付けました。まだ手続きは完了していません。スタジオから手続き用のQR（リンク）をメールでお送りしますので、そこから確定してください。":"送れました。内容を確認して、スタジオからご連絡します。";
 $("q-detail").value="";
 }catch(e){msg.className="msg err";msg.textContent="送信できませんでした。少し待って、もう一度お試しください。";}
 $("q-submit").disabled=false;
@@ -785,31 +816,93 @@ $("q-submit").disabled=false;
 async function loadRequests(){
 try{
 const items=await JamAuth.rpc("jam_admin_req_list")||[];
-const news=items.filter(r=>r.status!=="done").length;
+const news=items.filter(r=>r.status==="new"||r.status==="confirmed").length;
 $("req-badge").textContent=news?`（${news}）`:"";
-$("req-items").innerHTML=items.length?items.map(r=>`
-<div class="person ${r.status==="done"?"off":""}">
-<div class="p-head"><span class="p-name">${esc(r.student_name)}</span>${r.member_no?`<span class="p-no">No.${esc(r.member_no)}</span>`:""}<span class="p-status ${r.status==="done"?"stopped":""}">${esc(r.type)}${r.status==="done"?"・対応済み":""}</span></div>
-<div class="p-sub">${esc(r.campus||"校舎未選択")} ・ ${esc((r.created_at||"").slice(0,16).replace("T"," "))}</div>
+const LABEL={new:"申請中",sent:"QR発行済み",confirmed:"生徒が確定",done:"対応済み"};
+$("req-items").innerHTML=items.length?items.map(r=>{
+const two=(r.type==="休会"||r.type==="コース変更")&&(r.status==="new"||r.status==="sent");
+const known=subscribers.some(x=>x.email.toLowerCase()===(r.email||"").toLowerCase());
+return `
+<div class="person ${r.status==="done"?"off":""}" style="cursor:default">
+<div class="p-head"><span class="p-name">${esc(r.student_name)}</span>${r.member_no?`<span class="p-no">No.${esc(r.member_no)}</span>`:""}<span class="p-status ${r.status==="done"?"stopped":""}">${esc(r.type)}・${LABEL[r.status]||esc(r.status)}</span></div>
+<div class="p-sub">${esc(r.campus||"校舎未選択")} ・ 申請 ${esc(new Date(r.created_at).toLocaleString("ja-JP"))}</div>
 <dl class="p-grid">
-<dt>メール</dt><dd>${esc(r.email||"")}</dd>
-<dt>内容</dt><dd>${esc(r.detail||"（なし）")}</dd>
+<dt>メール</dt><dd>${esc(r.email||"")}<br>${known?"✅ 登録アドレスと一致":"⚠️ 未登録のアドレス（本人確認してください）"}</dd>
+<dt>内容</dt><dd style="white-space:pre-wrap">${esc(r.detail||"（なし）")}</dd>
+${r.confirmed_at?`<dt>開始月</dt><dd>${esc(r.start_month)}</dd>${r.course_to?`<dt>コース</dt><dd>${esc(r.course_from||"—")} → ${esc(r.course_to)}</dd>`:""}<dt>追記</dt><dd>${esc(r.confirm_note||"（なし）")}</dd>`:""}
 </dl>
-${r.status!=="done"?`<div class="ops"><button class="resume" data-req="${r.id}">対応済みにする</button></div>`:""}
-</div>`).join(""):'<p class="note">まだ連絡はありません。</p>';
+${r.status!=="done"?`<div class="ops">${two?`<button class="stop" data-qr="${r.id}">${r.status==="sent"?"QRを再発行":"手続きQRを作る"}</button>`:""}<button class="resume" data-req="${r.id}">対応済みにする</button></div>`:""}
+</div>`;}).join(""):'<p class="note">まだ連絡はありません。</p>';
 $("req-items").querySelectorAll("button[data-req]").forEach(b=>b.onclick=async()=>{await JamAuth.rpc("jam_admin_req_done",{target:b.dataset.req});loadRequests();});
+$("req-items").querySelectorAll("button[data-qr]").forEach(b=>b.onclick=()=>issueQR(items.find(x=>x.id===b.dataset.qr)));
 }catch(e){$("req-items").innerHTML='<p class="note">読み込めませんでした。</p>';}
 }
 
+/* ---------- 手続きQRの発行(管理) ---------- */
+async function issueQR(r){
+try{
+const t=await JamAuth.rpc("jam_admin_req_link",{target:r.id});
+const url=location.origin+location.pathname+"#proc="+t;
+$("qr-name").textContent=`${r.student_name}さん（${r.type}）`;
+$("qr-img").innerHTML="";
+if(window.QRCode) new QRCode($("qr-img"),{text:url,width:240,height:240,correctLevel:QRCode.CorrectLevel.M});
+$("qr-mail").onclick=()=>{
+const body=`${r.student_name}さん\n\n${r.type}の申請を受け付けました。\n下のリンクを開いて、内容を確認し「確定する」を押してください。\n（7日間有効・1回のみ）\n\n${url}\n\nSTREET DANCE STUDIO JAM\n099-297-6159`;
+location.href=`mailto:${encodeURIComponent(r.email||"")}?subject=${encodeURIComponent("【JAM】"+r.type+"の手続きのご案内")}&body=${encodeURIComponent(body)}`;
+};
+$("qr-save").onclick=()=>{
+const src=$("qr-img").querySelector("canvas"); if(!src) return;
+const c=document.createElement("canvas");c.width=src.width+40;c.height=src.height+40;
+const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(src,20,20);
+const a=document.createElement("a");a.href=c.toDataURL("image/png");a.download="jam-tetsuzuki-qr.png";a.click();
+};
+$("qr-box").classList.remove("hidden");$("qr-box").scrollIntoView();
+loadRequests();
+}catch(e){alert("QRを作れませんでした。"+e.message);}
+}
+$("qr-close").onclick=()=>$("qr-box").classList.add("hidden");
+
+/* ---------- 手続きページ(生徒) ---------- */
+let procToken="";
+async function openProc(t){
+procToken=t; show("proc");
+const msg=$("p-msg");msg.className="msg";$("p-form").classList.add("hidden");
+try{
+const r=await sbRpc("jam_proc_get",{t});
+if(!r){$("p-info").textContent="このQRは使用済みか、期限が切れています。スタジオへご連絡ください。（099-297-6159）";return;}
+$("p-title").textContent=r.type+"のお手続き";
+$("p-info").textContent=`${r.student_name}さん${r.campus?"（"+r.campus+"）":""}`;
+const [y,m]=r.min_month.split("-").map(Number);
+$("p-month").innerHTML=[0,1,2,3,4,5].map(i=>{const d=new Date(y,m-1+i,1);return `<option value="${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}">${d.getFullYear()}年${d.getMonth()+1}月から</option>`;}).join("");
+const change=r.type==="コース変更";
+$("p-course").classList.toggle("hidden",!change);
+const opts='<option value="">選んでください</option>'+COURSES.map(c=>`<option>${c}</option>`).join("");
+$("p-from").innerHTML=opts;$("p-to").innerHTML=opts;
+$("p-form").classList.remove("hidden");
+}catch(e){$("p-info").textContent="読み込めませんでした。電波の良い場所で、もう一度開いてください。";}
+}
+$("p-submit").onclick=async()=>{
+const msg=$("p-msg");msg.className="msg";
+if(!$("p-course").classList.contains("hidden")&&!$("p-to").value){msg.className="msg err";msg.textContent="変更後のコースを選んでください。";return;}
+if(!confirm("この内容で確定しますか？"))return;
+$("p-submit").disabled=true;
+try{
+await sbRpc("jam_proc_confirm",{t:procToken,p_start:$("p-month").value,p_from:$("p-from").value,p_to:$("p-to").value,p_note:$("p-note").value.trim()});
+$("p-form").classList.add("hidden");
+msg.className="msg ok";msg.textContent="手続きを確定しました。ありがとうございました。";
+}catch(e){msg.className="msg err";msg.textContent="確定できませんでした。"+e.message;$("p-submit").disabled=false;}
+};
+
 /* ---------- 画面切替 ---------- */
 function show(view){
-["register","done","admin","poster","request","rules"].forEach(v=>$("view-"+v).classList.toggle("hidden",v!==view));
+["register","done","admin","poster","request","rules","proc"].forEach(v=>$("view-"+v).classList.toggle("hidden",v!==view));
 if(view==="poster"&&!$("poster-box2").innerHTML){$("poster-box2").innerHTML=posterHTML();drawQR($("poster-box2").querySelector(".qrbox"));}
 window.scrollTo(0,0);
 }
 function route(){
 const h=location.hash.replace("#","");
-if(h==="admin"){show("admin");if(JamAuth.loggedIn())openAdmin().catch(()=>{JamAuth.logout();});}
+if(h.startsWith("proc="))openProc(h.slice(5));
+else if(h==="admin"){show("admin");if(JamAuth.loggedIn())openAdmin().catch(()=>{JamAuth.logout();});}
 else if(h==="poster")show("poster");
 else if(h==="request")show("request");
 else if(h==="rules")show("rules");
