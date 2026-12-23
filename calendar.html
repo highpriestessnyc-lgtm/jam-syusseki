@@ -76,7 +76,7 @@ input,select,textarea{width:100%;background:#0f0f0f;border:1px solid var(--line)
 <div class="msg" id="login-msg"></div>
 </div>
 <div class="card hidden" id="add-box">
-<b>予定を追加</b>
+<b id="form-title">予定を追加</b>
 <button class="navbtn" id="logout" type="button">ログアウト</button>
 <div class="row" style="margin-top:12px">
 <button class="navbtn" id="q-closed" type="button" style="background:#ff3b6b;color:#fff;border:none;font-weight:900;padding:16px 4px">休講</button>
@@ -95,10 +95,11 @@ input,select,textarea{width:100%;background:#0f0f0f;border:1px solid var(--line)
 </select></div>
 <div><label>校舎</label><select id="f-campus"></select></div></div>
 <label>内容</label>
-<input id="f-title" type="text" placeholder="例：SHINDY HOUSE 休講 / ORIE→AYAKA 代講">
+<input id="f-title" type="text" placeholder="種類を選ぶと定型文が入ります。名前だけ変えてください">
 <label>補足（任意）</label>
 <input id="f-note" type="text" placeholder="例：振替は翌週同じ時間">
 <button class="bigbtn" id="add">カレンダーに入れる</button>
+<div class="row hidden" id="edit-actions" style="margin-top:8px"><button class="navbtn" id="edit-cancel" type="button">修正をやめる</button><button class="navbtn" id="edit-delete" type="button" style="color:#ff3b6b">この予定を削除</button></div>
 <div class="msg" id="add-msg"></div>
 <p style="font-size:12px;color:var(--mut)">入れた予定はメルマガ管理の「JAMカレンダーから読み込む」で、そのままお知らせ文の材料になります。</p>
 </div>
@@ -148,7 +149,7 @@ const dt=new Date(start);dt.setDate(start.getDate()+w*7+d);
 const ds=fmtD(dt);
 const list=evOn(ds);
 html+=`<td class="${dt.getMonth()!==m?"out":""} ${ds===today?"today":""}"><span class="dnum">${dt.getDate()}</span>`+
-list.map(e=>`<span class="ev t-${e.type}">${timeLabel(e)}${esc(e.campus==="全校"?"全校":e.campus.replace("校",""))} ${esc(e.title)}</span>`).join("")+"</td>";
+list.map(e=>`<span class="ev t-${e.type}" data-ev="${e.id}" style="cursor:pointer">${timeLabel(e)}${esc(e.campus==="全校"?"全校":e.campus.replace("校",""))} ${esc(e.title)}</span>`).join("")+"</td>";
 }
 html+="</tr>";
 if(new Date(start.getFullYear(),start.getMonth(),start.getDate()+(w+1)*7).getMonth()!==m&&w>=4)break;
@@ -158,7 +159,7 @@ const ml=events.filter(e=>{const d=new Date(e.event_date+"T00:00:00");return d.g
 $("month-list").innerHTML=ml.length?ml.map(e=>{
 const d=new Date(e.event_date+"T00:00:00");
 const label=`${d.getMonth()+1}/${d.getDate()}(${"日月火水木金土"[d.getDay()]})`+(e.end_date&&e.end_date!==e.event_date?`〜${e.end_date.slice(5).replace("-","/")}`:"");
-return `<div class="item">${isAdmin?`<button data-del="${e.id}">削除</button>`:""}<b>${label}</b> ${timeLabel(e)}${esc(e.campus)} ${esc(e.title)}${e.note?`<small>${esc(e.note)}</small>`:""}</div>`;
+return `<div class="item" data-ev="${e.id}" style="cursor:pointer">${isAdmin?`<button data-del="${e.id}">削除</button>`:""}<b>${label}</b> ${timeLabel(e)}${esc(e.campus)} ${esc(e.title)}${e.note?`<small>${esc(e.note)}</small>`:""}</div>`;
 }).join(""):'<p style="color:var(--mut);font-size:14px">この月の予定はまだ入っていません。</p>';
 $("month-list").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
 if(!confirm("この予定を削除しますか？"))return;
@@ -192,11 +193,20 @@ $("pass").value="";
 $("pass").onkeydown=e=>{if(e.key==="Enter")$("login").click();};
 $("logout").onclick=()=>{JamAuth.logout();location.reload();};
 if(location.hash==="#admin"&&JamAuth.loggedIn())openAdmin().catch(()=>JamAuth.logout());
+const TEMPLATES={closed:"名前 クラス休講",substitute:"名前→名前 代講",makeup:"名前 クラス振替",event:"イベント名",rental:"スタジオレンタル 名前",other:""};
+function applyTemplate(type){
+const t=TEMPLATES[type]??"";
+if(!t){$("f-title").focus();return;}
+$("f-title").value=t;$("f-title").focus();
+const i=t.indexOf("名前")>=0?t.indexOf("名前"):t.indexOf("イベント名");
+if(i>=0)$("f-title").setSelectionRange(i,i+(t.startsWith("イベント名",i)?5:2));
+}
 function quick(type,title){
 $("f-type").value=type;
-if(title)$("f-title").value=title;
-$("f-title").focus();
+if(title){$("f-title").value=title;$("f-title").focus();}
+else applyTemplate(type);
 }
+$("f-type").onchange=()=>{if(!editingId)applyTemplate($("f-type").value);};
 let endTouched=false,durMin=60;
 function applyDur(){const v=$("f-start").value;if(!v)return;const[h,m]=v.split(":").map(Number);const t=(h*60+m+durMin)%1440;$("f-endtime").value=String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");}
 document.querySelectorAll(".dur").forEach(b=>b.onclick=()=>{durMin=Number(b.dataset.min);endTouched=false;document.querySelectorAll(".dur").forEach(x=>x.classList.toggle("on",x===b));applyDur();});
@@ -205,17 +215,46 @@ $("f-start").onchange=()=>{if(!endTouched)applyDur();};
 $("q-closed").onclick=()=>quick("closed","");
 $("q-sub").onclick=()=>quick("substitute","");
 $("q-5th").onclick=()=>quick("closed","5週目のためお休み");
-$("q-rental").onclick=()=>quick("rental","スタジオレンタル");
+$("q-rental").onclick=()=>quick("rental","");
+let editingId=null;
+function setDur(min){durMin=min;document.querySelectorAll(".dur").forEach(x=>x.classList.toggle("on",Number(x.dataset.min)===min));}
+function openEdit(e){
+if(!isAdmin)return;
+editingId=e.id;
+$("form-title").textContent="予定を修正";
+$("add").textContent="修正を保存する";
+$("edit-actions").classList.remove("hidden");
+$("f-date").value=e.event_date;$("f-end").value=e.end_date&&e.end_date!==e.event_date?e.end_date:"";
+$("f-type").value=e.type;$("f-campus").value=e.campus;$("f-title").value=e.title;$("f-note").value=e.note||"";
+$("f-start").value=e.start_time?e.start_time.slice(0,5):"";$("f-endtime").value=e.end_time?e.end_time.slice(0,5):"";
+endTouched=!!e.end_time;
+if(e.start_time&&e.end_time){const[a,b]=e.start_time.split(":").map(Number),[c,d]=e.end_time.split(":").map(Number);const diff=(c*60+d)-(a*60+b);if(diff===60||diff===75)setDur(diff);}
+$("add-box").scrollIntoView({behavior:"smooth"});
+}
+function closeEdit(){
+editingId=null;$("form-title").textContent="予定を追加";$("add").textContent="カレンダーに入れる";
+$("edit-actions").classList.add("hidden");
+closeEdit();
+}
+document.addEventListener("click",ev=>{
+const el=ev.target.closest("[data-ev]");if(!el||!isAdmin)return;
+if(ev.target.closest("[data-del]"))return;
+const e=events.find(x=>x.id===el.dataset.ev);if(e)openEdit(e);
+});
+$("edit-cancel").onclick=closeEdit;
+$("edit-delete").onclick=async()=>{if(!editingId||!confirm("この予定を削除しますか？"))return;await JamAuth.rpc("jam_admin_cal_delete",{target:editingId});closeEdit();load();};
 $("add").onclick=async()=>{
 const m=$("add-msg");m.className="msg";
 const title=$("f-title").value.trim();
 if(!$("f-date").value||!title){m.className="msg err";m.textContent="日付と内容を入れてください。";return;}
 try{
-await JamAuth.rpc("jam_admin_cal_add",{ev:{
+const evData={
 event_date:$("f-date").value,end_date:$("f-end").value||null,
-type:$("f-type").value,campus:$("f-campus").value,title,note:$("f-note").value.trim()||null,start_time:$("f-start").value||null,end_time:$("f-endtime").value||null}});
-m.className="msg ok";m.textContent="カレンダーに入れました。";
-$("f-title").value="";$("f-note").value="";$("f-end").value="";$("f-start").value="";$("f-endtime").value="";endTouched=false;
+type:$("f-type").value,campus:$("f-campus").value,title,note:$("f-note").value.trim()||null,start_time:$("f-start").value||null,end_time:$("f-endtime").value||null};
+if(editingId)await JamAuth.rpc("jam_admin_cal_update",{target:editingId,ev:evData});
+else await JamAuth.rpc("jam_admin_cal_add",{ev:evData});
+m.className="msg ok";m.textContent=editingId?"修正を保存しました。":"カレンダーに入れました。";
+closeEdit();
 const d=new Date($("f-date").value+"T00:00:00");cur=new Date(d.getFullYear(),d.getMonth(),1);load();
 }catch(e){m.className="msg err";m.textContent="入れられませんでした。"+e.message;}
 };
