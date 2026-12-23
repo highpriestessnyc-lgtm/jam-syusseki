@@ -86,9 +86,10 @@ input,select,textarea{width:100%;background:#0f0f0f;border:1px solid var(--line)
 </div>
 <div class="row"><div><label>日付</label><input id="f-date" type="date"></div>
 <div><label>終了日（期間の場合）</label><input id="f-end" type="date"></div></div>
-<div class="row"><div><label>開始時刻（任意）</label><input id="f-start" type="time"></div>
+<div class="row" style="margin-top:8px"><button class="navbtn" id="allday" type="button">終日</button></div>
+<div class="row" id="time-row"><div><label>開始時刻（任意）</label><input id="f-start" type="time"></div>
 <div><label>終了時刻（開始から自動）</label><input id="f-endtime" type="time"></div></div>
-<div class="row" style="margin-top:8px"><button class="navbtn dur on" data-min="60" type="button">長さ 1時間</button><button class="navbtn dur" data-min="75" type="button">長さ 1時間15分</button></div>
+<div class="row" id="dur-row" style="margin-top:8px"><button class="navbtn dur on" data-min="60" type="button">長さ 1時間</button><button class="navbtn dur" data-min="75" type="button">長さ 1時間15分</button></div>
 <div class="row"><div><label>種類</label><select id="f-type">
 <option value="closed">休講・休校</option><option value="substitute">代講</option>
 <option value="makeup">振替・時間変更</option><option value="event">イベント</option><option value="rental">レンタル</option><option value="other">その他</option>
@@ -225,12 +226,14 @@ box.innerHTML=list.length?'<label>前に使ったやつ（押すと呼び出し�
 box.querySelectorAll("[data-tpl]").forEach(b=>b.onclick=()=>{
 const e=events.find(x=>x.id===b.dataset.tpl);if(!e)return;
 closeEdit();$("f-type").value=e.type;$("f-campus").value=e.campus;$("f-title").value=e.title;
-if(e.start_time){$("f-start").value=e.start_time.slice(0,5);$("f-endtime").value=e.end_time?e.end_time.slice(0,5):"";endTouched=!!e.end_time;}
+setAllDay(!e.start_time);if(e.start_time){$("f-start").value=e.start_time.slice(0,5);$("f-endtime").value=e.end_time?e.end_time.slice(0,5):"";endTouched=!!e.end_time;}
 $("f-date").focus();
 });
 }
 $("f-type").onchange=()=>{if(!editingId)applyTemplate($("f-type").value);};
-let endTouched=false,durMin=60;
+let endTouched=false,durMin=60,allDay=false;
+function setAllDay(on){allDay=on;$("allday").classList.toggle("on",on);$("time-row").style.display=on?"none":"";$("dur-row").style.display=on?"none":"";if(on){$("f-start").value="";$("f-endtime").value="";}}
+$("allday").onclick=()=>setAllDay(!allDay);
 function applyDur(){const v=$("f-start").value;if(!v)return;const[h,m]=v.split(":").map(Number);const t=(h*60+m+durMin)%1440;$("f-endtime").value=String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");}
 document.querySelectorAll(".dur").forEach(b=>b.onclick=()=>{durMin=Number(b.dataset.min);endTouched=false;document.querySelectorAll(".dur").forEach(x=>x.classList.toggle("on",x===b));applyDur();});
 $("f-endtime").oninput=()=>{endTouched=true;};
@@ -249,7 +252,7 @@ $("add").textContent="修正を保存する";
 $("edit-actions").classList.remove("hidden");
 $("f-date").value=e.event_date;$("f-end").value=e.end_date&&e.end_date!==e.event_date?e.end_date:"";
 $("f-type").value=e.type;$("f-campus").value=e.campus;$("f-title").value=e.title;$("f-note").value=e.note||"";
-$("f-start").value=e.start_time?e.start_time.slice(0,5):"";$("f-endtime").value=e.end_time?e.end_time.slice(0,5):"";
+setAllDay(!e.start_time);$("f-start").value=e.start_time?e.start_time.slice(0,5):"";$("f-endtime").value=e.end_time?e.end_time.slice(0,5):"";
 endTouched=!!e.end_time;
 if(e.start_time&&e.end_time){const[a,b]=e.start_time.split(":").map(Number),[c,d]=e.end_time.split(":").map(Number);const diff=(c*60+d)-(a*60+b);if(diff===60||diff===75)setDur(diff);}
 $("add-box").scrollIntoView({behavior:"smooth"});
