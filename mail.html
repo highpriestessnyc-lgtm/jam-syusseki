@@ -242,13 +242,16 @@ textarea{min-height:110px;resize:vertical}
 </div>
 
 <div class="card" id="admin-login">
-<label>管理者パスコード</label>
-<input id="a-pass" type="password" placeholder="パスコードを入力">
-<button class="bigbtn" id="a-login" type="button">開く</button>
+<label>管理者メールアドレス</label>
+<input id="a-email" type="email" autocomplete="username" placeholder="メールアドレス">
+<label>パスワード</label>
+<input id="a-pass" type="password" autocomplete="current-password" placeholder="パスワード">
+<button class="bigbtn" id="a-login" type="button">ログイン</button>
 <div class="msg" id="a-login-msg"></div>
 </div>
 
 <div id="admin-main" class="hidden">
+<button class="subbtn" id="a-logout" type="button">ログアウト</button>
 <div class="stat">
 <div><b id="st-total">0</b><span>登録者</span></div>
 <div><b id="st-active">0</b><span>配信中</span></div>
@@ -359,6 +362,7 @@ textarea{min-height:110px;resize:vertical}
 
 </div>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="auth.js"></script>
 <script>
 "use strict";
 const SUPABASE_URL = "https://gebjrhwfaoyjgmysplhb.supabase.co";
@@ -413,12 +417,7 @@ chipGroup($("r-relation"),RELATIONS,()=>selRelation,v=>selRelation=v);
 });
 /* 校舎ごとのQR（?campus=吉野校）で校舎を最初から選択 */
 const qp=new URLSearchParams(location.search).get("campus");
-if(qp&&(CAMPUSES.includes(qp)||CAMPUS_ALIAS[qp])){selCampus=CAMPUS_ALIAS[qp]||qp;chipGroup($("r-campus"),CAMPUSES,()=>selCampus,v=>selCampus=v);
-const WEEKDAYS=["月","火","水","木","金","土","日"];
-let selWeekdays=new Set();
-WEEKDAYS.forEach(w=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=w+"曜";
-b.onclick=()=>{selWeekdays.has(w)?selWeekdays.delete(w):selWeekdays.add(w);b.classList.toggle("on",selWeekdays.has(w));};
-$("r-weekdays").appendChild(b);});}
+if(qp&&(CAMPUSES.includes(qp)||CAMPUS_ALIAS[qp])){selCampus=CAMPUS_ALIAS[qp]||qp;chipGroup($("r-campus"),CAMPUSES,()=>selCampus,v=>selCampus=v);}
 
 let famCount=0;
 $("add-family").onclick=()=>{
@@ -457,9 +456,7 @@ await sbInsert(rows);
 $("done-text").textContent=`${name}さん（${selCampus}）の登録が完了しました。次回のお知らせから ${email} へお届けします。`;
 show("done");
 }catch(e){
-const q=JSON.parse(localStorage.getItem("mm-queue")||"[]");q.push(...rows);
-localStorage.setItem("mm-queue",JSON.stringify(q));
-err("通信エラーで登録を完了できませんでした。入力内容はこの端末に保存したので、電波の良い場所でもう一度「登録する」を押してください。\n"+e.message);
+err("通信エラーで登録を完了できませんでした。入力内容は画面に残っています。電波の良い場所でもう一度「登録する」を押してください。\n"+e.message);
 btn.disabled=false;btn.textContent="登録する";
 }
 };
@@ -491,19 +488,24 @@ else el.textContent=url;
 }
 
 /* ---------- 管理 ---------- */
-let passcode="", subscribers=[], sendCampuses=new Set(), sendWeekdays=new Set();
-$("a-login").onclick=async()=>{
-passcode=$("a-pass").value.trim();
-const msg=$("a-login-msg");msg.className="msg";
-try{
-subscribers=await sbRpc("mm_list",{p:passcode})||[];
-localStorage.setItem("mm-pass",passcode);
+let subscribers=[], sendCampuses=new Set(), sendWeekdays=new Set();
+async function openAdmin(){
+subscribers=await JamAuth.rpc("jam_admin_list")||[];
 $("admin-login").classList.add("hidden");
 $("admin-main").classList.remove("hidden");
-refreshAdmin();
-}catch(e){ msg.className="msg err";msg.textContent="パスコードが違うか、通信エラーです。"+e.message;}
+refreshAdmin(); loadRequests();
+}
+$("a-login").onclick=async()=>{
+const msg=$("a-login-msg");msg.className="msg";
+try{
+await JamAuth.login($("a-email").value.trim(),$("a-pass").value);
+await openAdmin();
+$("a-pass").value="";
+}catch(e){ JamAuth.logout(); msg.className="msg err";msg.textContent="ログインできません。"+e.message;}
 };
-async function reloadSubs(){ subscribers=await sbRpc("mm_list",{p:passcode})||[]; refreshAdmin(); loadRequests();}
+$("a-pass").onkeydown=e=>{if(e.key==="Enter")$("a-login").click();};
+$("a-logout").onclick=()=>{JamAuth.logout();location.reload();};
+async function reloadSubs(){ await openAdmin(); }
 function activeEmails(){
 const list=subscribers.filter(s=>s.status==="active"&&(sendCampuses.size===0||sendCampuses.has(s.campus)||!s.campus)&&(sendWeekdays.size===0||(s.weekdays?[...sendWeekdays].some(w=>s.weekdays.includes(w)):($("s-wd-unknown")&&$("s-wd-unknown").checked))));
 return [...new Set(list.map(s=>s.email.toLowerCase()))];
@@ -557,14 +559,14 @@ $("l-items").innerHTML=items.length?items.map(s=>`
 $("l-items").querySelectorAll(".person").forEach(p=>p.onclick=e=>{if(e.target.closest("button"))return;p.classList.toggle("open");const a=p.querySelector(".p-arrow");if(a)a.textContent=p.classList.contains("open")?"▲":"▼";});
 $("l-items").querySelectorAll("button").forEach(b=>b.onclick=async()=>{
 const s=subscribers.find(x=>x.id===b.dataset.id);
-if(b.dataset.act==="del"){ if(!confirm(s.student_name+"さんを削除しますか？"))return; await sbRpc("mm_delete",{p:passcode,target:s.id});}
-else await sbRpc("mm_set_status",{p:passcode,target:s.id,new_status:s.status==="active"?"stopped":"active"});
+if(b.dataset.act==="del"){ if(!confirm(s.student_name+"さんを削除しますか？"))return; await JamAuth.rpc("jam_admin_delete",{target:s.id});}
+else await JamAuth.rpc("jam_admin_set_status",{target:s.id,new_status:s.status==="active"?"stopped":"active"});
 reloadSubs();
 });
 }
 $("l-search").oninput=renderList; $("l-campus").onchange=renderList;
 $("l-csv").onclick=()=>{
-const csv="会員番号,名前,校舎,曜日,クラス,続柄,メール,状態,登録日\n"+subscribers.map(s=>[s.member_no||"",s.student_name,s.campus||"",s.weekdays||"",s.class_name||"",s.relation||"",s.email,s.status,(s.created_at||"").slice(0,10)].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+const csv="会員番号,名前,校舎,曜日,クラス,続柄,メール,状態,登録日\n"+subscribers.map(s=>[s.member_no||"",s.student_name,s.campus||"",s.weekdays||"",s.class_name||"",s.relation||"",s.email,s.status,(s.created_at||"").slice(0,10)].map(v=>`"${String(v).replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')}"`).join(",")).join("\n");
 const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));a.download="jam-mailmagazine.csv";a.click();
 };
 
@@ -782,7 +784,7 @@ $("q-submit").disabled=false;
 };
 async function loadRequests(){
 try{
-const items=await sbRpc("jam_req_list",{p:passcode})||[];
+const items=await JamAuth.rpc("jam_admin_req_list")||[];
 const news=items.filter(r=>r.status!=="done").length;
 $("req-badge").textContent=news?`（${news}）`:"";
 $("req-items").innerHTML=items.length?items.map(r=>`
@@ -795,7 +797,7 @@ $("req-items").innerHTML=items.length?items.map(r=>`
 </dl>
 ${r.status!=="done"?`<div class="ops"><button class="resume" data-req="${r.id}">対応済みにする</button></div>`:""}
 </div>`).join(""):'<p class="note">まだ連絡はありません。</p>';
-$("req-items").querySelectorAll("button[data-req]").forEach(b=>b.onclick=async()=>{await sbRpc("jam_req_done",{p:passcode,target:b.dataset.req});loadRequests();});
+$("req-items").querySelectorAll("button[data-req]").forEach(b=>b.onclick=async()=>{await JamAuth.rpc("jam_admin_req_done",{target:b.dataset.req});loadRequests();});
 }catch(e){$("req-items").innerHTML='<p class="note">読み込めませんでした。</p>';}
 }
 
@@ -807,7 +809,7 @@ window.scrollTo(0,0);
 }
 function route(){
 const h=location.hash.replace("#","");
-if(h==="admin"){show("admin");const p=localStorage.getItem("mm-pass");if(p&&!passcode){$("a-pass").value=p;$("a-login").click();}}
+if(h==="admin"){show("admin");if(JamAuth.loggedIn())openAdmin().catch(()=>{JamAuth.logout();});}
 else if(h==="poster")show("poster");
 else if(h==="request")show("request");
 else if(h==="rules")show("rules");
