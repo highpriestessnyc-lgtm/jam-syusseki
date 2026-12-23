@@ -276,7 +276,7 @@ $("add-box").scrollIntoView({behavior:"smooth"});
 function closeEdit(){
 editingId=null;$("form-title").textContent="予定を追加";$("add").textContent="カレンダーに入れる";
 $("edit-actions").classList.add("hidden");
-closeEdit();
+$("f-title").value="";$("f-note").value="";$("f-end").value="";$("f-start").value="";$("f-endtime").value="";endTouched=false;setAllDay(false);
 }
 document.addEventListener("click",ev=>{
 const el=ev.target.closest("[data-ev]");if(!el||!isAdmin)return;
