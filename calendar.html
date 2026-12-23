@@ -94,6 +94,7 @@ input,select,textarea{width:100%;background:#0f0f0f;border:1px solid var(--line)
 <option value="makeup">振替・時間変更</option><option value="event">イベント</option><option value="rental">レンタル</option><option value="other">その他</option>
 </select></div>
 <div><label>校舎</label><select id="f-campus"></select></div></div>
+<div id="past-tpl" style="margin-top:10px"></div>
 <label>内容</label>
 <input id="f-title" type="text" placeholder="種類を選ぶと定型文が入ります。名前だけ変えてください">
 <label>補足（任意）</label>
@@ -165,6 +166,7 @@ $("month-list").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
 if(!confirm("この予定を削除しますか？"))return;
 await JamAuth.rpc("jam_admin_cal_delete",{target:b.dataset.del});load();
 });
+if(typeof renderPastTpl==="function")renderPastTpl();
 }
 $("prev").onclick=()=>{cur.setMonth(cur.getMonth()-1);load();};
 $("next").onclick=()=>{cur.setMonth(cur.getMonth()+1);load();};
@@ -193,9 +195,13 @@ $("pass").value="";
 $("pass").onkeydown=e=>{if(e.key==="Enter")$("login").click();};
 $("logout").onclick=()=>{JamAuth.logout();location.reload();};
 if(location.hash==="#admin"&&JamAuth.loggedIn())openAdmin().catch(()=>JamAuth.logout());
-const TEMPLATES={closed:"名前 クラス休講",substitute:"名前→名前 代講",makeup:"名前 クラス振替",event:"イベント名",rental:"スタジオレンタル 名前",other:""};
+function campusShort(){const c=$("f-campus").value;return c==="全校"?"全校":c.replace("鹿児島","").replace("・中山","");}
+function templateFor(type){
+const c=campusShort();
+return {closed:`名前 ${c} クラス名 休講`,substitute:`名前→名前 ${c} クラス名 代講`,makeup:`名前 ${c} クラス名 振替`,event:`イベント名 ${c}`,rental:`スタジオレンタル 名前 ${c}`,other:""}[type]??"";
+}
 function applyTemplate(type){
-const t=TEMPLATES[type]??"";
+const t=templateFor(type);
 if(!t){$("f-title").focus();return;}
 $("f-title").value=t;$("f-title").focus();
 const i=t.indexOf("名前")>=0?t.indexOf("名前"):t.indexOf("イベント名");
@@ -205,6 +211,23 @@ function quick(type,title){
 $("f-type").value=type;
 if(title){$("f-title").value=title;$("f-title").focus();}
 else applyTemplate(type);
+}
+function renderPastTpl(){
+const box=$("past-tpl");if(!box)return;
+const seen=new Map();
+[...events].sort((a,b)=>b.event_date.localeCompare(a.event_date)).forEach(e=>{
+if(!e.title||e.title.includes("（名称要確認）")||e.title.includes("テスト"))return;
+const k=e.type+"|"+e.campus+"|"+e.title;
+if(!seen.has(k))seen.set(k,e);
+});
+const list=[...seen.values()].slice(0,12);
+box.innerHTML=list.length?'<label>前に使ったやつ（押すと呼び出し）</label><div>'+list.map(e=>`<button type="button" class="chip" data-tpl="${e.id}">${esc(e.title)}</button>`).join("")+"</div>":"";
+box.querySelectorAll("[data-tpl]").forEach(b=>b.onclick=()=>{
+const e=events.find(x=>x.id===b.dataset.tpl);if(!e)return;
+closeEdit();$("f-type").value=e.type;$("f-campus").value=e.campus;$("f-title").value=e.title;
+if(e.start_time){$("f-start").value=e.start_time.slice(0,5);$("f-endtime").value=e.end_time?e.end_time.slice(0,5):"";endTouched=!!e.end_time;}
+$("f-date").focus();
+});
 }
 $("f-type").onchange=()=>{if(!editingId)applyTemplate($("f-type").value);};
 let endTouched=false,durMin=60;
